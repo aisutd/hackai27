@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="3024" height="3192" viewBox="0 0 3024 3192" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Galaxy / Crimson supernova / composition 3" opacity="0.95" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M0 0H3024V3192H0V0Z" fill="url(#paint0_radial_0_4)"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_4" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2600.64 2681.28) scale(2963.52 3128.16)">
+<stop stop-color="#9E302C"/>
+<stop offset="0.3" stop-color="#4F153B"/>
+<stop offset="1" stop-color="#10091D"/>
+</radialGradient>
+<clipPath id="clip0_0_4">
+<rect width="3024" height="3192" fill="white"/>
+</clipPath>
+</defs>
+</svg>

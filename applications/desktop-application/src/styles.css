@@ -1,0 +1,73 @@
+@import url('/assets/fonts.css');
+@import url('./figma-layout.css');
+
+* { box-sizing: border-box; border-width: 0; border-style: solid; }
+:root { --comic-scale: .3265245; }
+body { margin: 0; padding: 24px; min-height: 100vh; display: grid; place-items: center; background-color: #0e0b1c; background-image: url('/assets/site-orbit-background.png'), url('/assets/site-space-background.png'); background-position: center top; background-size: 100% auto; background-repeat: no-repeat; background-attachment: fixed; background-blend-mode: screen, normal; color: #100c1b; font-family: 'Comic Neue', cursive; }
+p, h1, h2 { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, a, label { -webkit-tap-highlight-color: transparent; }
+button, a { cursor: pointer; }
+button { text-align: left; }
+img { display: block; }
+[hidden] { display: none !important; }
+.desktop { width: calc(2880px * var(--comic-scale)); height: calc(2920px * var(--comic-scale)); margin: 0 auto; }
+.comic { width: 2880px; height: 2920px; zoom: var(--comic-scale); }
+.screen { position: relative; width: 2880px; height: 2920px; overflow: clip; background: #fff4d6; }
+.screen > div[data-node-id] { width: 100%; height: 100%; }
+.section { position: absolute; }
+.masthead { position: absolute; left: 0; top: 0; width: 2880px; height: 196px; background: #fff4d6; border-bottom: 10px solid #6a2bd9; box-shadow: inset 0 -10px #9e2716; }
+.masthead strong { position:absolute; top:44px; left:192px; font:900 72px/80px 'Londrina Solid'; color:#f5cf1f; text-shadow:6px 8px #9e2716; -webkit-text-stroke:3px #100c1b; }
+.masthead span { position: absolute; top:74px; left:422px; font:22px/28px 'Press Start 2P'; }
+.masthead span:last-child { left:2120px; }
+.chapter-label { position:absolute; top:244px; left:192px; padding:22px 32px; background:#f5cf1f; border:6px solid #100c1b; box-shadow:8px 8px #100c1b; font:22px/28px 'Press Start 2P'; }
+.chapter-title { position:absolute; top:250px; left:640px; font:900 62px/62px 'Londrina Solid'; }
+.page-nav { position:absolute; top:2630px; left:0; width:2880px; height:290px; background:#fff4d6; }
+.page-nav::before { content:''; position:absolute; left:190px; width:2480px; height:6px; background:#100c1b; }
+.page-nav > a { position:absolute; top:58px; left:192px; padding:22px 32px; background:white; border:6px solid #100c1b; box-shadow:8px 8px #100c1b; font:900 60px/60px 'Londrina Solid'; white-space:nowrap; }
+.page-nav > .next { left:2318px; background:#f5cf1f; }
+#weekend .page-nav > .next { left:2128px; }
+.progress { position:absolute; left:1300px; top:98px; display:flex; gap:36px; }
+.progress a { display:block; width:48px; height:40px; border:4px solid #100c1b; background:white; }
+.progress a.complete { background:#f5cf1f; }
+.fold { position:absolute; top:200px; left:2794px; width:86px; height:2720px; pointer-events:none; }
+input.editable, textarea.editable, select.editable { display:block; width:100%; height:100%; padding:0; border:0; background:transparent; outline-offset:8px; min-width:0; }
+a { color:inherit; text-decoration:none; }
+#cover [data-node-id="2108:5951"], #story [data-node-id="2108:7770"] { -webkit-text-stroke:8px #100c1b; paint-order:stroke fill; }
+#cover [data-node-id="2108:5957"] { -webkit-text-stroke:24px #100c1b; paint-order:stroke fill; }
+textarea.editable { resize:none; }
+.editable::placeholder { color:inherit; opacity:1; }
+.choice { cursor:pointer; }
+.choice p { flex-shrink:1; }
+.choice-icon { display:grid !important; place-items:center; position:relative; flex-shrink:0; }
+.choice-icon img { pointer-events:none; }
+.choice-icon input { appearance:none; position:absolute; inset:0; width:100%; height:100%; margin:0; cursor:pointer; background:transparent; border:0; }
+.choice-icon:has(input:checked)::after { content:''; position:absolute; width:55%; height:55%; background:#6a2bd9; border-radius:50%; pointer-events:none; }
+.choice-icon.checkbox:has(input:checked)::after { width:55%; height:30%; border:solid #6a2bd9; border-width:0 0 5px 5px; background:transparent; border-radius:0; transform:translateY(-2px) rotate(-45deg); }
+.choice:has(input:checked) { background-color:#f2eaff; }
+.choice:focus-within { outline:5px solid #6a2bd9; outline-offset:4px; }
+a:focus-visible, button:focus-visible { outline:6px solid #1f6fff; outline-offset:8px; }
+.file-trigger { cursor:pointer; }
+.file-trigger input { position:absolute; width:1px; height:1px; opacity:0; }
+dialog { max-width:560px; padding:32px; border:3px solid #100c1b; background:#fff4d6; font:20px/1.5 'Comic Neue'; }
+dialog::backdrop { background:#100c1baa; }
+dialog h2 { font:900 32px 'Londrina Solid'; margin-bottom:16px; }
+dialog button { background:#f5cf1f; padding:10px 22px; margin-top:20px; border:2px solid #100c1b; }
+/* Keep the original composition at 97.47% of the original window-fit size. */
+.chapter-page { width:100%; height:100%; }
+.illustration-export { position:absolute; inset:0; width:100%; height:100%; }
+.field-control { display:block; width:100%; height:100%; min-width:0; padding:0; border:0; background:transparent; outline-offset:8px; font:400 32.4px/1.25 'Comic Neue',cursive; }
+.field-control::placeholder { color:inherit; opacity:1; }
+textarea.field-control { resize:none; }
+.field--select { flex-direction:row; align-items:center; }
+select.field-control { appearance:none; padding-right:40px; white-space:nowrap; }
+select.field-control option { padding:18px 26px; font-weight:400; }
+.select-chevron { position:absolute; right:22px; top:50%; transform:translateY(-50%); pointer-events:none; font:400 36px 'Comic Neue'; }
+.file-picker { align-items:center; }
+.file-trigger > span { width:auto; white-space:nowrap; }
+.filename { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 32.4px/1.25 'Comic Neue'; }
+.file-trigger:focus-within { outline:5px solid #6a2bd9; outline-offset:4px; }
+.policy-link { padding:0; background:transparent; }
+.dialog-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.dialog-actions button { flex:1; margin-top:0; white-space:nowrap; }
+.dialog-actions .secondary { background:#fffdf7; }

@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1352.16" height="1175.04" viewBox="0 0 1352.16 1175.04" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Portal / comic burst" filter="url(#filter0_d_0_850)">
+<use xlink:href="#stroke0_0_850" fill="#F5CF1F"/>
+<mask id="stroke1_0_850" fill="white">
+<use xlink:href="#stroke0_0_850"/>
+</mask>
+<path d="M660.96 0L760.249 139.592L913.898 43.4069L943.711 205.154L1128.33 167.019L1084.13 326.298L1271.61 352.019L1160.12 484.579L1321.92 570.24L1160.12 655.901L1271.61 788.461L1084.13 814.182L1128.33 973.461L943.711 935.326L913.898 1097.07L760.249 1000.89L660.96 1140.48L561.671 1000.89L408.022 1097.07L378.209 935.326L193.591 973.461L237.793 814.182L50.3126 788.461L161.8 655.901L0 570.24L161.8 484.579L50.3126 352.019L237.793 326.298L193.591 167.019L378.209 205.154L408.022 43.4069L561.671 139.592L660.96 0Z" stroke-width="34.56" stroke="#0B0812" mask="url(#stroke1_0_850)"/>
+</g>
+<defs>
+<filter id="filter0_d_0_850" x="0" y="0" width="1352.16" height="1175.04" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="30.24" dy="34.56"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.619608 0 0 0 0 0.152941 0 0 0 0 0.0862745 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_850"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_850" result="shape"/>
+</filter>
+<path id="stroke0_0_850" d="M660.96 0L760.249 139.592L913.898 43.4069L943.711 205.154L1128.33 167.019L1084.13 326.298L1271.61 352.019L1160.12 484.579L1321.92 570.24L1160.12 655.901L1271.61 788.461L1084.13 814.182L1128.33 973.461L943.711 935.326L913.898 1097.07L760.249 1000.89L660.96 1140.48L561.671 1000.89L408.022 1097.07L378.209 935.326L193.591 973.461L237.793 814.182L50.3126 788.461L161.8 655.901L0 570.24L161.8 484.579L50.3126 352.019L237.793 326.298L193.591 167.019L378.209 205.154L408.022 43.4069L561.671 139.592L660.96 0Z"/>
+</defs>
+</svg>

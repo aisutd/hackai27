@@ -1,0 +1,61 @@
+@import url('/assets/fonts.css');
+@import url('./figma-layout.css');
+
+* { box-sizing:border-box; border-width:0; border-style:solid; }
+html { background:#26232d; }
+body { margin:0; color:#100c1b; font-family:'Comic Neue',cursive; }
+p,h1,h2 { margin:0; }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { text-align:left; }
+button,a,label { -webkit-tap-highlight-color:transparent; }
+button,a { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+img { display:block; }
+[hidden] { display:none !important; }
+.phone { width:390px; margin:24px auto; }
+.screen { position:relative; width:390px; overflow:clip; background:#fff4d6; }
+.screen > div[data-node-id] { width:100%; height:100%; }
+.illustration-export { position:absolute; inset:0; width:100%; height:100%; }
+.field-control { display:block; width:100%; min-width:0; padding:0; border:0; background:transparent; outline-offset:4px; font:400 16px/1.4 'Comic Neue',cursive; }
+.field-control::placeholder { color:inherit; opacity:1; }
+textarea.field-control { height:116.6px; resize:none; }
+.field--select { min-height:48px; height:48px; flex-direction:row; padding:0 32px 0 12px; }
+select.field-control { appearance:none; height:100%; padding:0; white-space:nowrap; }
+select.field-control option { padding:10px 14px; font:400 16px/1.4 'Comic Neue',cursive; }
+.select-chevron { position:absolute; top:50%; right:12px; transform:translateY(-50%); pointer-events:none; }
+.choice { cursor:pointer; }
+.choice p { flex-shrink:1; min-width:0; }
+.choice-icon { display:grid; place-items:center; position:relative; flex-shrink:0; }
+.choice-icon img { pointer-events:none; }
+.choice-icon input { appearance:none; position:absolute; inset:0; width:100%; height:100%; margin:0; cursor:pointer; background:transparent; border:0; }
+.choice-icon:has(input:checked)::after { content:''; position:absolute; width:55%; height:55%; background:#6a2bd9; border-radius:50%; pointer-events:none; }
+.choice-icon.checkbox:has(input:checked)::after { width:55%; height:30%; border:solid #6a2bd9; border-width:0 0 2px 2px; background:transparent; border-radius:0; transform:translateY(-1px) rotate(-45deg); }
+.choice:has(input:checked) { background-color:#f2eaff; }
+.choice:focus-within { outline:2px solid #6a2bd9; outline-offset:2px; }
+a:focus-visible,button:focus-visible { outline:3px solid #1f6fff; outline-offset:3px; }
+.file-trigger { cursor:pointer; }
+.file-trigger input { position:absolute; width:1px; height:1px; opacity:0; }
+.file-trigger:focus-within { outline:2px solid #6a2bd9; outline-offset:3px; }
+.filename { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 16px/1.4 'Comic Neue',cursive; }
+.file-picker { flex-direction:row; align-items:center; gap:10px; min-height:44px; }
+.file-picker .file-trigger { flex:0 0 auto; width:auto; min-width:104px; min-height:44px; padding:8px 10px; align-self:stretch; }
+.file-picker .file-trigger > span { width:auto; white-space:nowrap; }
+.file-picker .filename { flex:1; width:0; min-width:0; padding-right:8px; }
+#your-crew [data-name="Team formation callout"] { gap:0; }
+#your-crew [data-name="Team tag"] { width:100%; height:auto; min-height:26px; padding:4px 10px; }
+#your-crew [data-name="Team tag"] p { width:100%; }
+#your-crew [data-name="Team formation guidance"] { width:100%; padding:10px 12px; }
+#your-crew [data-name="Team formation guidance"] p { width:100%; white-space:normal; }
+#your-crew [data-name="Combined question panel / paper"],
+#final-check [data-name="Combined question panel / paper"] { height:calc(100% + 8px); }
+#final-check [data-name="Required acknowledgment"] { width:100%; padding:8px 10px; align-items:flex-start; }
+#final-check [data-name="Required acknowledgment"] .choice-icon { margin-top:3px; }
+.policy-link { background:transparent; padding:0; }
+.policy-dialog { width:calc(100% - 40px); max-width:350px; padding:24px; border:2px solid #100c1b; background:#fff4d6; font:17px/1.5 'Comic Neue'; }
+.policy-dialog::backdrop { background:#100c1baa; }
+.policy-dialog h2 { font:900 28px/1.1 'Londrina Solid'; margin-bottom:16px; }
+.policy-dialog button { background:#f5cf1f; padding:10px 22px; margin-top:20px; border:2px solid #100c1b; }
+.dialog-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.dialog-actions button { flex:1; margin-top:0; padding:10px 12px; white-space:nowrap; }
+.dialog-actions .secondary { background:#fffdf7; }
+@media(max-width:438px) { .phone { margin:0 auto; } }

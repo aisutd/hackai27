@@ -1,0 +1,19 @@
+@import url('/assets/fonts.css');
+@import "tailwindcss";
+.design-font-0{font-family:"Saira Semi Condensed";font-weight:700;}
+.design-font-1{font-family:"Saira Semi Condensed";font-weight:500;}
+.design-font-2{font-family:"Londrina Solid";font-weight:900;}
+.design-font-3{font-family:"Press Start 2P";font-weight:400;}
+.design-font-4{font-family:"Anton";font-weight:400;}
+.design-font-5{font-family:"Archivo Black";font-weight:400;}
+.design-font-6{font-family:"DM Serif Display";font-weight:400;}
+.design-font-7{font-family:"Shantell Sans";font-weight:800;}
+.design-font-8{font-family:"Rock Salt";font-weight:400;}
+
+*{box-sizing:border-box}html,body{margin:0;background:#0b0812}p{margin:0}button{font:inherit;text-align:inherit;cursor:pointer}button:focus-visible{outline:3px solid #1f6fff;outline-offset:3px}.profile-stage{position:relative;margin:0 auto;overflow:hidden}.profile-canvas{position:absolute;transform-origin:top left}.space-background{position:absolute;pointer-events:none;width:1440px;height:6394.35px;left:0px;top:0;max-width:none}dialog{max-width:min(420px,calc(100vw - 32px));margin:auto;padding:28px;background:#f8f1dc;border:3px solid #0b0812;box-shadow:7px 8px #1f6fff;font-family:'Saira Semi Condensed',sans-serif;color:#0b0812}dialog::backdrop{background:#0b0812b8}dialog h2{font-family:'Londrina Solid';font-size:32px;margin:0 0 12px}dialog p{font-size:18px}dialog button{margin-top:20px;background:#f5cf1f;border:2px solid;padding:8px 24px;font-weight:700}[data-name*="coupon border"]{pointer-events:none}
+
+
+.profile-nav-button{background:#f8f1dc;color:#0b0812;border:3px solid #0b0812;padding:4px 8px;width:fit-content;text-align:center;white-space:nowrap;font-family:"Londrina Solid",sans-serif;font-size:18px;font-weight:900;line-height:1.1;box-shadow:3px 3px 0 #f5cf1f;transform:rotate(-2deg);margin:3px 4px 5px 0;}.profile-nav-button + .profile-nav-button{transform:rotate(2deg);}
+
+[data-name="Navigation"]{align-items:center;}
+[data-node-id="2163:4282"]{font-size:44px;}
