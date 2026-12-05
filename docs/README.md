@@ -7,7 +7,9 @@
 ### Did you update the schema.prisma? 
 
 ```npx prisma contract emit```
+
 ```npx prisma migration plan --name describe_your_change```
+
 ```npx prisma db migrate --yes```
 
 
