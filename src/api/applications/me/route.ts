@@ -1,1 +1,1 @@
-// Current user's application + status + QR token (through clerk id)
+// Current user's application + status + QR token 

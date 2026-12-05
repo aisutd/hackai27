@@ -113,7 +113,7 @@ enum ImportedMembershipType {
 // -----------------------------------------------------------------------------
 
 model User {
-  id                 String              @id @default(cuid())
+  id                 String              @id @onCreate(cuid(2))
   clerkId            String              @unique
   email              String              @unique // Personal Email
   phoneNumber        String?
@@ -124,7 +124,7 @@ model User {
   discordTag         String?
   role               Role                @default(HACKER)
   createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  updatedAt          DateTime            @onCreate(now()) @onUpdate(now())
 
   uploadedFiles      File[]
   applications       HackerApplication[] @relation("Applicant")
@@ -140,22 +140,22 @@ model User {
 
 // Mirrors your org portal's File model for S3/R2 uploads (resumes, keynote, logos)
 model File {
-  id            String        @id @default(cuid())
+  id            String              @id @onCreate(cuid(2))
   uploadedById  String?
   fileName      String
   mimeType      String
   fileSize      Int
   storageKey    String
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime            @default(now())
 
-  uploadedBy    User?         @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedBy    User?               @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   applications  HackerApplication[]
-  keynoteFor    Hackathon[]   @relation("KeynoteImage")
-  sponsorLogos  Sponsor[]     @relation("SponsorLogo")
+  keynoteFor    Hackathon[]         @relation("KeynoteImage")
+  sponsorLogos  Sponsor[]           @relation("SponsorLogo")
 }
 
 model Hackathon {
-  id                 String              @id @default(cuid())
+  id                 String              @id @onCreate(cuid(2))
   name               String // e.g., "HackAI 2026"
   slug               String              @unique
   startTime          DateTime
@@ -178,7 +178,7 @@ model Hackathon {
   questionsJson      Json?
 
   createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  updatedAt          DateTime            @onCreate(now()) @onUpdate(now())
 
   keynoteImage       File?               @relation("KeynoteImage", fields: [keynoteImageId], references: [id], onDelete: SetNull)
   applications       HackerApplication[]
@@ -191,12 +191,12 @@ model Hackathon {
 }
 
 model HackerApplication {
-  id                    String               @id @default(cuid())
+  id                    String               @id @onCreate(cuid(2))
   hackathonId           String
   userId                String
   status                ApplicationStatus    @default(DRAFT)
   submissionWave        SubmissionWave?
-  qrToken               String               @unique @default(uuid())
+  qrToken               String               @unique @onCreate(uuid(4))
 
   // Academic & Recruiting (Nullable during DRAFT; validated on SUBMITTED)
   school                String?              @default("The University of Texas at Dallas")
@@ -235,7 +235,7 @@ model HackerApplication {
   submittedAt           DateTime?
   confirmedAt           DateTime?
   createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @updatedAt
+  updatedAt             DateTime             @onCreate(now()) @onUpdate(now())
 
   hackathon             Hackathon            @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
   user                  User                 @relation("Applicant", fields: [userId], references: [id], onDelete: Cascade)
@@ -252,20 +252,19 @@ model HackerApplication {
   @@index([hackathonId, submissionWave])
 }
 
-
 // -----------------------------------------------------------------------------
 // HACKATHON LANDING & EVENT CONTENT
 // -----------------------------------------------------------------------------
 
 model FaqItem {
-  id          String    @id @default(cuid())
+  id          String    @id @onCreate(cuid(2))
   hackathonId String
   question    String
   answer      String
   category    String?
   sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  updatedAt   DateTime  @onCreate(now()) @onUpdate(now())
 
   hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
 
@@ -273,14 +272,14 @@ model FaqItem {
 }
 
 model Track {
-  id          String    @id @default(cuid())
+  id          String    @id @onCreate(cuid(2))
   hackathonId String
   name        String
   description String?
   prizeInfo   String?
   sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  updatedAt   DateTime  @onCreate(now()) @onUpdate(now())
 
   hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
 
@@ -288,7 +287,7 @@ model Track {
 }
 
 model Sponsor {
-  id          String      @id @default(cuid())
+  id          String      @id @onCreate(cuid(2))
   hackathonId String
   name        String
   tier        SponsorTier
@@ -297,7 +296,7 @@ model Sponsor {
   logoUrl     String?
   sortOrder   Int         @default(0)
   createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  updatedAt   DateTime    @onCreate(now()) @onUpdate(now())
 
   hackathon   Hackathon   @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
   logoFile    File?       @relation("SponsorLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
@@ -306,7 +305,7 @@ model Sponsor {
 }
 
 model ScheduleItem {
-  id          String        @id @default(cuid())
+  id          String        @id @onCreate(cuid(2))
   hackathonId String
   title       String
   description String?
@@ -315,7 +314,7 @@ model ScheduleItem {
   endTime     DateTime
   tags        ScheduleTag[] @default([])
   createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  updatedAt   DateTime      @onCreate(now()) @onUpdate(now())
 
   hackathon   Hackathon     @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
 
@@ -327,17 +326,17 @@ model ScheduleItem {
 // -----------------------------------------------------------------------------
 
 model ApplicationReview {
-  id             String                @id @default(cuid())
+  id             String                @id @onCreate(cuid(2))
   applicationId  String
-  reviewerId     String
+  reviewerId     String?
   score          Int? // e.g., 1-5 or 1-10 rubric score
   recommendation ReviewRecommendation?
   notesInternal  String?
   createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
+  updatedAt      DateTime              @onCreate(now()) @onUpdate(now())
 
   application    HackerApplication     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  reviewer       User                  @relation("ApplicationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewer       User?                 @relation("ApplicationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
 
   @@unique([applicationId, reviewerId])
   @@index([applicationId])
@@ -349,7 +348,7 @@ model ApplicationReview {
 // -----------------------------------------------------------------------------
 
 model OrgHistorySnapshot {
-  id                     String                   @id @default(cuid())
+  id                     String                   @id @onCreate(cuid(2))
   applicationId          String                   @unique
   matchStatus            MatchStatus              @default(UNMATCHED)
   matchedBy              MatchMethod?
@@ -383,7 +382,7 @@ model OrgHistorySnapshot {
 // -----------------------------------------------------------------------------
 
 model WalkInQueueEntry {
-  id            String            @id @default(cuid())
+  id            String            @id @onCreate(cuid(2))
   hackathonId   String
   applicationId String            @unique
   calledById    String?
@@ -408,7 +407,7 @@ model WalkInQueueEntry {
 // -----------------------------------------------------------------------------
 
 model HackerCheckIn {
-  id                String            @id @default(cuid())
+  id                String            @id @onCreate(cuid(2))
   applicationId     String            @unique // Enforces that even walk-ins MUST have an application
   method            CheckInMethod
   isWalkIn          Boolean           @default(false)
@@ -429,7 +428,7 @@ model HackerCheckIn {
 // -----------------------------------------------------------------------------
 
 model HackathonItem {
-  id                String              @id @default(cuid())
+  id                String              @id @onCreate(cuid(2))
   hackathonId       String
   name              String // e.g., "Saturday Lunch", "Energy Drink", "T-Shirt"
   category          ItemCategory
@@ -446,7 +445,7 @@ model HackathonItem {
 }
 
 model HackathonItemScan {
-  id            String            @id @default(cuid())
+  id            String            @id @onCreate(cuid(2))
   applicationId String
   itemId        String
   scannedById   String
