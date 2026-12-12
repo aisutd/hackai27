@@ -11,6 +11,7 @@
     "contract:emit": "prisma contract emit"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.12.0",
     "@prisma/orm-family-sql": "^8.0.0-rc.28",
     "@prisma/orm-framework": "^8.0.0-rc.28",
     "@prisma/orm-postgres": "^8.0.0-rc.28",
