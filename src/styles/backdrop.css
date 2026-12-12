@@ -1,0 +1,122 @@
+/* ── One continuous space canvas behind the page ─────────────────────── */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 40% at 50% 0%, #140c24, transparent 70%),
+    linear-gradient(180deg, var(--deep-2) 0%, var(--deep) 30%, var(--deep-3) 60%, var(--deep) 100%);
+}
+.bd-wash,
+.bd-krackle,
+.bd-svg,
+.bd-orb {
+  position: absolute;
+}
+.bd-svg {
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+/* Halftone: the dot grid is the mask; the colour pools are inline from Backdrop.tsx. */
+.bd-halftone {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: radial-gradient(circle, #000 2.1px, transparent 2.8px) 0 0 / 11px 11px;
+  mask: radial-gradient(circle, #000 2.1px, transparent 2.8px) 0 0 / 11px 11px;
+}
+
+/* Kirby krackle streams; placement is inline from KRACKLE in Backdrop.tsx. */
+.bd-krackle {
+  height: auto;
+  opacity: 0.85;
+  -webkit-mask-image: radial-gradient(ellipse 56% 52% at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 56% 52% at 50% 50%, #000 55%, transparent 100%);
+}
+
+/* Grain (4%). */
+.bd-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Multiverse thread. */
+.th-ribbon,
+.th-core,
+.th-dash {
+  fill: none;
+  stroke-linecap: round;
+}
+.th-ribbon {
+  stroke: rgba(31, 111, 255, 0.32);
+  stroke-width: 30;
+}
+.th-core {
+  stroke: #141a44;
+  stroke-width: 12;
+}
+.th-dash {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5;
+  stroke-dasharray: 3 22;
+}
+.th-strand {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.th-red {
+  stroke: var(--verse-bright);
+  filter: drop-shadow(0 0 5px rgba(255, 107, 114, 0.6));
+}
+.th-blue {
+  stroke: var(--rift-light);
+  filter: drop-shadow(0 0 5px rgba(111, 168, 255, 0.6));
+}
+.th-variant path {
+  fill: none;
+  stroke: rgba(196, 176, 255, 0.55);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+.th-variant .th-x {
+  stroke: var(--verse-bright);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.th-label {
+  font-family: var(--ff-pixel);
+  font-size: 8px;
+  fill: rgba(196, 176, 255, 0.75);
+  letter-spacing: 0.04em;
+}
+.th-pruned {
+  fill: var(--verse-bright);
+}
+
+/* Orb riding the thread. */
+.bd-orb {
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, var(--pow) 45%, var(--verse-light) 100%);
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 18px 6px rgba(245, 207, 31, 0.5), 0 0 44px 14px rgba(132, 76, 255, 0.35);
+  will-change: transform;
+}
+
+@media (max-width: 700px) {
+  .th-label {
+    display: none;
+  }
+  .bd-krackle {
+    opacity: 0.6;
+  }
+}
