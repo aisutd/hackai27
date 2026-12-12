@@ -1,0 +1,273 @@
+/* ── Ink reveal ───────────────────────────────────────────────────────
+   Only when JS is running (html.js, set pre-paint). Final inset is negative
+   so letter rotation and hard shadows are never clipped. */
+html.js [data-ink] {
+  clip-path: inset(-25% 102% -25% -6%);
+  transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.2, 1);
+}
+html.js [data-ink].inked {
+  clip-path: inset(-25% -6% -25% -6%);
+}
+
+/* ── Panel glitch (MOTION only; classes added by Effects) ─────────────── */
+.glitch-wait {
+  opacity: 0;
+}
+.glitch-in {
+  animation: glitch-in 0.6s steps(6) both;
+}
+@keyframes glitch-in {
+  0% {
+    opacity: 0;
+    clip-path: inset(40% 0 45% 0);
+    transform: translateX(-24px);
+  }
+  20% {
+    opacity: 1;
+    clip-path: inset(10% 0 70% 0);
+    transform: translateX(18px);
+    filter: drop-shadow(-8px 0 0 var(--verse)) drop-shadow(8px 0 0 var(--rift));
+  }
+  45% {
+    clip-path: inset(60% 0 5% 0);
+    transform: translateX(-10px);
+  }
+  70% {
+    clip-path: inset(0 0 30% 0);
+    transform: translateX(6px);
+    filter: drop-shadow(4px 0 0 var(--verse)) drop-shadow(-4px 0 0 var(--rift));
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-20px -20px -20px -20px);
+    transform: none;
+    filter: none;
+  }
+}
+.is-glitching {
+  animation: idle-glitch 0.4s steps(4);
+}
+@keyframes idle-glitch {
+  0%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  25% {
+    transform: translateX(-4px) skewX(-1deg);
+    filter: drop-shadow(-6px 0 0 var(--verse)) drop-shadow(6px 0 0 var(--rift));
+  }
+  60% {
+    transform: translateX(3px);
+    filter: drop-shadow(5px 0 0 var(--verse)) drop-shadow(-5px 0 0 var(--rift));
+  }
+}
+
+/* ── Portal jump overlay ──────────────────────────────────────────────
+   in: chaos for var(--in), ending with the cover closed over the screen.
+   hold: cover only, while the next route loads.
+   out: a hole opens in the cover from the centre over var(--out). */
+@property --hole {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.warp {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.warp--out {
+  pointer-events: none;
+}
+.warp-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(132, 76, 255, 0.4), transparent 60%), rgba(7, 6, 11, 0.88);
+  animation: warp-fade 0.25s ease-out both;
+}
+.warp--hold .warp-stage,
+.warp--out .warp-stage {
+  visibility: hidden;
+}
+@keyframes warp-fade {
+  from {
+    opacity: 0;
+  }
+}
+.warp-stage > * {
+  grid-area: 1 / 1;
+}
+/* Soft speed lines turning behind the portal. */
+/* Out of the grid flow, so its size can't pull the centre off-screen. */
+.warp-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 150vmax;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.09) 0 2deg, transparent 2deg 12deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 12%, #000 40%);
+  mask-image: radial-gradient(circle, transparent 12%, #000 40%);
+  animation: warp-fade 0.6s ease-out both;
+}
+/* Beat 1: the portal pops open. Beat 3: we dive into it. */
+.warp-portal {
+  width: min(56vmin, 520px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 40px rgba(132, 76, 255, 0.7));
+  animation: warp-open-portal var(--in) both;
+}
+.warp-spin {
+  width: 100%;
+  height: 100%;
+}
+.warp-spin img {
+  width: 100%;
+  height: 100%;
+}
+@keyframes warp-open-portal {
+  0% {
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  22% {
+    transform: scale(1);
+  }
+  64% {
+    transform: scale(1.08);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+  }
+  100% {
+    transform: scale(6);
+  }
+}
+/* Beat 2: each word punches in on a ring, holds, then spirals into the centre. */
+.warp-sfx {
+  font-family: var(--ff-display);
+  font-weight: 900;
+  font-size: clamp(22px, 3.2vw, 44px);
+  line-height: 1;
+  padding: 8px 14px 6px;
+  color: var(--ink);
+  background: var(--c);
+  border: 4px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  animation: warp-word 0.95s var(--d) both;
+}
+@keyframes warp-word {
+  0% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.2);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  22% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translate(0, 0) rotate(calc(var(--r) + 300deg)) scale(0);
+    opacity: 0.4;
+  }
+}
+
+/* The portal swallowing the screen; it's what the next page opens out of. */
+.warp-cover {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 2px, transparent 2.6px) 0 0 / 12px 12px,
+    radial-gradient(circle at 50% 50%, #fff3c4 0, var(--pow) 6%, var(--purple) 22%, var(--purple-deep) 45%, #1a0b3d 80%);
+  clip-path: circle(0% at 50% 50%);
+  animation: warp-close calc(var(--in) * 0.3) cubic-bezier(0.6, 0, 0.9, 0.5) calc(var(--in) * 0.7) both;
+}
+@keyframes warp-close {
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+.warp--hold .warp-cover,
+.warp--out .warp-cover {
+  clip-path: none;
+  animation: warp-breathe 1.4s ease-in-out infinite alternate;
+}
+@keyframes warp-breathe {
+  to {
+    background-position: 6px 6px, 0 0;
+  }
+}
+.warp--out .warp-cover {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hole) * 1vmax), #000 calc(var(--hole) * 1vmax + 26px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hole) * 1vmax), #000 calc(var(--hole) * 1vmax + 26px));
+  animation: warp-open var(--out) cubic-bezier(0.3, 0.05, 0.2, 1) both;
+}
+@keyframes warp-open {
+  from {
+    --hole: 0;
+  }
+  to {
+    --hole: 80;
+  }
+}
+/* Ink ring riding the edge of the opening. */
+.warp-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  visibility: hidden;
+}
+.warp--out .warp-ring {
+  visibility: visible;
+  border: 6px solid var(--pow);
+  box-shadow: 0 0 0 5px var(--ink), inset 0 0 0 5px var(--ink);
+  animation: warp-ring var(--out) cubic-bezier(0.3, 0.05, 0.2, 1) both;
+}
+@keyframes warp-ring {
+  from {
+    width: 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    width: 160vmax;
+    opacity: 0;
+  }
+}
+.warp-hint {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  color: var(--pow);
+}
+.warp--hold .warp-hint,
+.warp--out .warp-hint {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-ink] {
+    clip-path: none;
+    transition: none;
+  }
+}

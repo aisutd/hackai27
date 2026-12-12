@@ -1,43 +1,269 @@
 @import "tailwindcss";
+@import "../styles/nav.css";
+@import "../styles/hero.css";
+@import "../styles/countdown.css";
+@import "../styles/sections.css";
+@import "../styles/backdrop.css";
+@import "../styles/effects.css";
+@import "../styles/apply.css";
 
+/* ── Design tokens (README §Design Tokens) ───────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --verse: #9e2716;
+  --verse-light: #e25c42;
+  --verse-bright: #ff6b72;
+  --rift: #1f6fff;
+  --rift-light: #6fa8ff;
+  --rift-pale: #9cc4ff;
+  --ink: #0b0812;
+  --deep: #07060b;
+  --deep-2: #0e0b1c;
+  --deep-3: #0a0814;
+  --purple: #844cff;
+  --purple-deep: #6a2bd9;
+  --pow: #f5cf1f;
+  --cream: #f8f1dc;
+  --cover-border: #f4ecd8;
+  /* Paper option: Lilac (default). */
+  --paper: #c4b0ff;
+  --page: #dacdff;
+  /* Hero cover: "Deep space". */
+  --cov: radial-gradient(circle, rgba(160, 130, 255, 0.12) 1.8px, transparent 2.4px) 0 0 / 11px 11px,
+    radial-gradient(ellipse 45% 70% at 70% 45%, rgba(158, 39, 22, 0.55), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 95% 20%, rgba(31, 111, 255, 0.4), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 5% 95%, rgba(31, 111, 255, 0.32), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 15% 10%, rgba(106, 43, 217, 0.35), transparent 70%),
+    linear-gradient(170deg, #140c24 0%, #0d0818 55%, #08060f 100%);
+
+  --ff-display: var(--font-londrina), "Arial Black", sans-serif;
+  --ff-body: var(--font-saira), "Arial Narrow", sans-serif;
+  --ff-pixel: var(--font-pixel), monospace;
+  --ff-serif: var(--font-dmserif), Georgia, serif;
+  --ff-anton: var(--font-anton), Impact, sans-serif;
+  --ff-archivo: var(--font-archivo), "Arial Black", sans-serif;
+  --ff-doodle: var(--font-doodle), var(--font-londrina), sans-serif;
+  --ff-hand: var(--font-hand), cursive;
+  --ff-comic: var(--font-comic), "Comic Sans MS", sans-serif;
+  --ff-marker: var(--font-marker), cursive;
+  --ff-mono: var(--font-mono), monospace;
+
+  --pad-y: clamp(56px, 5.6vw, 110px);
+  --pad-x: clamp(16px, 3vw, 56px);
+  --panel-pad: clamp(16px, 2.2vw, 40px);
+  --burst: polygon(50% 0%, 55.2% 17.4%, 65.5% 2.4%, 65% 20.6%, 79.4% 9.5%, 73.3% 26.7%, 90.5% 20.6%, 79.4% 35%, 97.6% 34.5%, 82.6% 44.8%, 100% 50%, 82.6% 55.2%, 97.6% 65.5%, 79.4% 65%, 90.5% 79.4%, 73.3% 73.3%, 79.4% 90.5%, 65% 79.4%, 65.5% 97.6%, 55.2% 82.6%, 50% 100%, 44.8% 82.6%, 34.5% 97.6%, 35% 79.4%, 20.6% 90.5%, 26.7% 73.3%, 9.5% 79.4%, 20.6% 65%, 2.4% 65.5%, 17.4% 55.2%, 0% 50%, 17.4% 44.8%, 2.4% 34.5%, 20.6% 35%, 9.5% 20.6%, 26.7% 26.7%, 20.6% 9.5%, 35% 20.6%, 34.5% 2.4%, 44.8% 17.4%);
 }
 
-/* Tailwind CSS v4 directive; not an unknown CSS at-rule. */
-/* stylelint-disable at-rule-no-unknown */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-roboto-mono);
-  --font-ais: var(--font-ais-roboto);
-  
-  --animate-word-reveal: word-reveal 1.5s ease-out forwards;
-
-  @keyframes word-reveal {
-    0% {
-      opacity: 0;
-      /*transform: translateY(8px);*/
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-}
-/* stylelint-enable at-rule-no-unknown */
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-verse: var(--verse);
+  --color-rift: var(--rift);
+  --color-ink: var(--ink);
+  --color-pow: var(--pow);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --font-display: var(--ff-display);
+  --font-body: var(--ff-body);
+  --font-pixel: var(--ff-pixel);
+  --font-hand: var(--ff-hand);
+  --font-mono: var(--ff-mono);
 }
 
+/* ── Base ─────────────────────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+  background: var(--deep);
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--deep);
+  color: #fff;
+  font-family: var(--ff-body);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid var(--pow);
+  outline-offset: 3px;
+}
+section[id] {
+  scroll-margin-top: 84px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.site {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.site-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Comic primitives ─────────────────────────────────────────────────── */
+.halftone {
+  background-image: radial-gradient(circle, var(--dot, rgba(11, 8, 18, 0.16)) 2.2px, transparent 2.8px);
+  background-size: 11px 11px;
+}
+.panel {
+  position: relative;
+  border: 4px solid var(--ink);
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.55);
+}
+.outlined {
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+}
+.pixel {
+  font-family: var(--ff-pixel);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.display {
+  font-family: var(--ff-display);
+  font-weight: 900;
+  line-height: 0.92;
+}
+.hand {
+  font-family: var(--ff-hand);
+  font-weight: 400;
+}
+
+/* Section sticker: sits 82px above the panel's top-left. */
+.sticker {
+  display: inline-block;
+  font-family: var(--ff-pixel);
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 8px 11px;
+  border: 4px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  background: var(--verse);
+  color: #fff;
+  white-space: nowrap;
+}
+.sticker--pow {
+  background: var(--pow);
+  color: var(--ink);
+}
+
+/* Square comic buttons. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ff-display);
+  font-weight: 900;
+  font-size: clamp(18px, 1.6vw, 22px);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 12px 18px 11px;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.btn--pow {
+  background: var(--pow);
+  box-shadow: 4px 4px 0 var(--rift);
+}
+.btn--pow:hover {
+  box-shadow: 6px 6px 0 var(--rift);
+}
+
+/* Starburst shape (20 points). */
+.burst {
+  clip-path: var(--burst);
+}
+
+/* Image placeholder until art is supplied. */
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(-45deg, rgba(11, 8, 18, 0.07) 0 10px, transparent 10px 20px),
+    radial-gradient(circle, rgba(11, 8, 18, 0.18) 1.6px, transparent 2.2px) 0 0 / 9px 9px, var(--paper);
+  color: rgba(11, 8, 18, 0.55);
+  font-family: var(--ff-pixel);
+  font-size: 9px;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Ransom-note headline (each letter in its own box). */
+.ransom {
+  --rs: clamp(40px, 5.2vw, 112px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 22px;
+  margin: 0;
+  line-height: 1;
+}
+.ransom-word {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 3px;
+}
+.ransom-l {
+  display: inline-block;
+  font-size: calc(var(--rs) * var(--k, 1));
+  line-height: 0.95;
+  padding: 0.04em 0.1em;
+  border: 4px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--sh, var(--ink));
+  transform: rotate(var(--r, 0deg));
+}
+.ransom-lead {
+  font-family: var(--ff-doodle);
+  font-weight: 400;
+  font-size: calc(var(--rs) * 0.6);
+  line-height: 1;
+  color: var(--pow);
+  align-self: center;
+}
+.ransom--sm {
+  --rs: clamp(34px, 4vw, 80px);
+}
+@media (max-width: 600px) {
+  .ransom {
+    --rs: clamp(28px, 8.4vw, 60px);
+    gap: 8px 14px;
+  }
+  .ransom-l {
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--sh, var(--ink));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
