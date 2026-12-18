@@ -1,23 +1,12 @@
 import Image from "next/image";
-import { LINKS, SPONSORS } from "@/data/site";
-import { Art } from "./Art";
+import { EVENT, LINKS, RELEASED, SPONSORS } from "@/data/site";
 import { RansomHeading } from "./RansomHeading";
 
-// Back-page ad styling per sponsor (layout only; names come from SPONSORS).
-const ADS: Record<string, { kind: string; chip: string; sub?: string; order: number }> = {
-  "Texas Instruments": { kind: "feature", chip: "OFFICIAL SPONSOR", sub: "EST. IN ANOTHER UNIVERSE", order: 0 },
-  "IEEE UTD": { kind: "coupon", chip: "✂ CLIP & SAVE", sub: "GOOD FOR ONE (1) HARDWARE HACK", order: 1 },
-  NVRE: { kind: "amazing", chip: "AMAZING!", order: 2 },
-  Rindler: { kind: "stores", chip: "NOW IN STORES", order: 3 },
-  "Dallas AI": { kind: "local", chip: "LOCAL HERO", order: 4 },
-  "Nebula Labs": { kind: "universe", chip: "SEE THE UNIVERSE!", sub: "EST. IN ANOTHER UNIVERSE", order: 5 },
-};
-
+/**
+ * Sponsor logos sit on plain white tiles with no dots, tints or tilt, so each
+ * logo shows exactly as its brand guide intends.
+ */
 export function Sponsors() {
-  const ads = SPONSORS.map((name) => ({ name, ...(ADS[name] ?? { kind: "stores", chip: "SPONSOR", order: 99 }) })).sort(
-    (a, b) => a.order - b.order,
-  );
-
   return (
     <section id="sponsors" className="sec" data-nexus="05" aria-labelledby="sponsors-h">
       <div className="sec-head">
@@ -31,31 +20,62 @@ export function Sponsors() {
       </div>
 
       <div className="paper panel" data-panel>
-        <Image src="/assets/krackle-red-v2.png" alt="" width={640} height={400} className="paper-krackle" />
         <div className="paper-top pixel" aria-hidden>
-          <span>VOL. 2027 · NO. 05</span>
+          <span>VOL. {EVENT.year}</span>
           <span>THE BACK PAGE</span>
-          <span>ONE THIN DIME</span>
+          <span>HACKAI COMICS</span>
         </div>
-        <ul className="ads">
-          {ads.map((a) => (
-            <li key={a.name} className={`ad ad--${a.kind}`} data-glitch>
-              <span className="ad-chip pixel">{a.chip}</span>
-              {a.kind === "universe" && <Art name="Portal2" className="ad-portal" />}
-              <span className="ad-name">{a.name}</span>
-              {a.sub && <span className="ad-sub pixel">{a.sub}</span>}
+
+        {RELEASED.sponsors ? (
+          <ul className="logos">
+            {SPONSORS.map((s) => {
+              const tile = s.logo ? (
+                <Image src={s.logo} alt={s.name} width={360} height={160} className="logo-img" />
+              ) : (
+                <span className="logo-name display">{s.name}</span>
+              );
+              return (
+                <li key={s.name} className={`logo ${s.tier === "title" ? "logo--title" : ""}`}>
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="logo-link">
+                      {tile}
+                    </a>
+                  ) : (
+                    tile
+                  )}
+                </li>
+              );
+            })}
+            <li className="logo logo--cta">
+              <a href={LINKS.packet} target="_blank" rel="noopener noreferrer">
+                <span className="pixel">THIS SPACE AVAILABLE</span>
+                <span className="display">BECOME A SPONSOR →</span>
+              </a>
             </li>
-          ))}
-          <li className="ad ad--cta">
-            <a href={LINKS.packet} target="_blank" rel="noopener noreferrer">
-              <span className="pixel">THIS SPACE AVAILABLE · SEND FOR PACKET</span>
-              <span className="display">BECOME A SPONSOR →</span>
-            </a>
-          </li>
-        </ul>
+          </ul>
+        ) : (
+          <div className="soon soon--paper">
+            <div className="soon-logos" aria-hidden>
+              <span className="pixel">YOUR LOGO</span>
+              <span className="pixel">YOUR LOGO</span>
+              <span className="pixel">YOUR LOGO</span>
+              <span className="pixel">YOUR LOGO</span>
+            </div>
+            <div className="soon-copy">
+              <span className="soon-stamp pixel">EXTRA! EXTRA!</span>
+              <h3 className="soon-h display">SPONSORS ANNOUNCED SOON</h3>
+              <p className="soon-p">
+                This year&apos;s partners are still signing on. Want your company in front of a room full of builders?
+              </p>
+              <a href={LINKS.packet} className="btn" target="_blank" rel="noopener noreferrer">
+                BECOME A SPONSOR →
+              </a>
+            </div>
+          </div>
+        )}
+
         <div className="paper-foot">
-          <span className="pixel">HACKAI COMICS · PG. 05</span>
-          <span className="hand">Continued on page 06…</span>
+          <span className="pixel">HACKAI {EVENT.year} · {EVENT.where}</span>
         </div>
       </div>
     </section>

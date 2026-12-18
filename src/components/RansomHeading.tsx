@@ -1,16 +1,6 @@
 import type { CSSProperties } from "react";
+import { FILLS, FONTS } from "@/lib/ransom";
 import { hashString, mulberry32 } from "@/lib/rng";
-
-const FONTS = ["var(--ff-display)", "var(--ff-serif)", "var(--ff-anton)", "var(--ff-archivo)"];
-
-// Fill → letter colour + shadow colour (ink boxes get a blue shadow so they read on dark panels).
-const FILLS: { bg: string; fg: string; sh?: string }[] = [
-  { bg: "#1f6fff", fg: "#fff" },
-  { bg: "#fff", fg: "#0b0812" },
-  { bg: "#0b0812", fg: "#f5cf1f", sh: "#1f6fff" },
-  { bg: "#9e2716", fg: "#fff" },
-  { bg: "#f5cf1f", fg: "#0b0812" },
-];
 
 type Props = {
   text: string;
@@ -20,13 +10,14 @@ type Props = {
   as?: "h1" | "h2" | "h3";
   className?: string;
   id?: string;
+  variant?: "auth";
 };
 
 /**
  * Ransom-note headline: every letter is its own box with a seeded font, fill,
  * rotation (±3°) and size (×0.91–1.07). The plain word stays on aria-label.
  */
-export function RansomHeading({ text, lead, size = "lg", as: Tag = "h2", className = "", id }: Props) {
+export function RansomHeading({ text, lead, size = "lg", as: Tag = "h2", className = "", id, variant }: Props) {
   const rand = mulberry32(hashString(text));
   let prevFill = -1;
   let i = 0;
@@ -37,7 +28,6 @@ export function RansomHeading({ text, lead, size = "lg", as: Tag = "h2", classNa
       id={id}
       aria-label={lead ? `${lead} ${text}` : text}
       className={`ransom ${size === "sm" ? "ransom--sm" : ""} ${className}`}
-      data-ink
     >
       {lead && (
         <span className="ransom-lead" aria-hidden>
@@ -50,8 +40,12 @@ export function RansomHeading({ text, lead, size = "lg", as: Tag = "h2", classNa
             let fill = Math.floor(rand() * FILLS.length);
             if (fill === prevFill) fill = (fill + 1 + Math.floor(rand() * (FILLS.length - 1))) % FILLS.length;
             prevFill = fill;
-            const f = FILLS[fill];
-            const font = FONTS[(i + Math.floor(rand() * 2)) % FONTS.length];
+            const f = variant === "auth"
+              ? [{ bg: "#f8f1dc", fg: "#0b0812" }, FILLS[4], FILLS[3], FILLS[0]][i % 4]
+              : FILLS[fill];
+            const font = variant === "auth"
+              ? ["var(--ff-anton)", "var(--ff-archivo)", "var(--ff-display)", "var(--ff-serif)"][i % 4]
+              : FONTS[(i + Math.floor(rand() * 2)) % FONTS.length];
             const style = {
               "--r": `${(rand() * 6 - 3).toFixed(2)}deg`,
               "--k": (0.91 + rand() * 0.16).toFixed(3),

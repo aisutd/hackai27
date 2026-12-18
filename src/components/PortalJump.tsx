@@ -172,11 +172,14 @@ export function ApplyLink({
   className,
   children,
   ariaLabel,
+  onHover,
 }: {
   href: string;
   className?: string;
   children: ReactNode;
   ariaLabel?: string;
+  /** Called with true on pointer enter / focus and false on leave / blur. */
+  onHover?: (on: boolean) => void;
 }) {
   const jump = usePortalJump();
   return (
@@ -184,6 +187,10 @@ export function ApplyLink({
       href={href}
       className={className}
       aria-label={ariaLabel}
+      onPointerEnter={onHover && (() => onHover(true))}
+      onPointerLeave={onHover && (() => onHover(false))}
+      onFocus={onHover && (() => onHover(true))}
+      onBlur={onHover && (() => onHover(false))}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();

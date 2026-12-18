@@ -28,12 +28,18 @@
   mask: radial-gradient(circle, #000 2.1px, transparent 2.8px) 0 0 / 11px 11px;
 }
 
-/* Kirby krackle streams; placement is inline from KRACKLE in Backdrop.tsx. */
+/* Kirby krackle streams; placement is inline from KRACKLE in Backdrop.tsx. The forked end
+   always sits past the page edge; the mask tapers the tail (and the top/bottom tips) to nothing
+   so a stream dissolves into the page instead of stopping. Masks flip with the image. */
 .bd-krackle {
   height: auto;
   opacity: 0.85;
-  -webkit-mask-image: radial-gradient(ellipse 56% 52% at 50% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 56% 52% at 50% 50%, #000 55%, transparent 100%);
+  --kr-x: linear-gradient(90deg, transparent 2%, #000 30%, #000 62%, transparent 88%);
+  --kr-y: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  -webkit-mask-image: var(--kr-x), var(--kr-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--kr-x), var(--kr-y);
+  mask-composite: intersect;
 }
 
 /* Grain (4%). */

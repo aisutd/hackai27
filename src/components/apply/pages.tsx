@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Art } from "@/components/Art";
+import { EVENT } from "@/data/site";
+import { FINAL, PRIORITY } from "@/lib/deadlines";
 import {
   AI_EXPERIENCE,
   APPLY_LINKS,
@@ -237,7 +239,10 @@ export function CoverPage({ nav }: { nav: Nav }) {
           <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={() => nav.go(1)}>
             OPEN MY APPLICATION →
           </button>
-          <span className="ap-cover-date pixel">FEB 20–21, 2027 / UT DALLAS</span>
+          <p className="ap-cover-due pixel">
+            APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}
+          </p>
+          <span className="ap-cover-date pixel">{EVENT.dates} / UT DALLAS</span>
         </div>
       </div>
     </div>

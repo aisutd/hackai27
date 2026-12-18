@@ -36,22 +36,42 @@ const WASHES = [
 // streams; from the gallery down the art repeats mirrored and rotated.
 const STREAM = "/assets/krackle-stream.png";
 const KRACKLE: { parallax: string; style: CSSProperties }[] = [
-  { parallax: "0.08", style: { top: "13%", left: "-18%", width: "78%", rotate: "-6deg" } },
-  { parallax: "0.06", style: { top: "25%", right: "-20%", width: "66%", rotate: "4deg", scale: "-1 1" } },
-  { parallax: "0.07", style: { top: "37%", left: "-22%", width: "64%", rotate: "-14deg" } },
-  { parallax: "0.05", style: { top: "49%", right: "-18%", width: "70%", rotate: "172deg" } },
-  { parallax: "0.06", style: { top: "61%", left: "-24%", width: "66%", rotate: "8deg", scale: "1 -1" } },
-  { parallax: "0.07", style: { top: "72%", right: "-22%", width: "62%", rotate: "-8deg", scale: "-1 1" } },
-  { parallax: "0.06", style: { top: "84%", left: "-10%", width: "76%", rotate: "-4deg" } },
+  // The art runs from a thin tail (left) to a blue fork (right). Right-side streams keep it as
+  // drawn, left-side ones are mirrored, so the fork is always past the page edge and only the
+  // tail reaches in. Every other stream is flipped vertically so they don't all lean one way.
+  { parallax: "0.08", style: { top: "11%", right: "-24%", width: "80%", rotate: "-4deg" } },
+  { parallax: "0.06", style: { top: "23%", left: "-23%", width: "78%", rotate: "6deg", scale: "-1 1" } },
+  { parallax: "0.07", style: { top: "35%", right: "-23%", width: "76%", rotate: "8deg", scale: "1 -1" } },
+  { parallax: "0.05", style: { top: "47%", left: "-24%", width: "80%", rotate: "-6deg", scale: "-1 -1" } },
+  { parallax: "0.06", style: { top: "59%", right: "-22%", width: "74%", rotate: "-8deg" } },
+  { parallax: "0.07", style: { top: "71%", left: "-23%", width: "76%", rotate: "4deg", scale: "-1 1" } },
   // Smaller offshoots on the opposite side, filling the gaps between the big streams.
-  { parallax: "0.04", style: { top: "18%", right: "-13%", width: "42%", rotate: "-18deg", scale: "-1 1" } },
-  { parallax: "0.04", style: { top: "31%", left: "-12%", width: "38%", rotate: "12deg", scale: "1 -1" } },
-  { parallax: "0.04", style: { top: "43%", right: "-12%", width: "42%", rotate: "10deg", scale: "-1 1" } },
-  { parallax: "0.04", style: { top: "55.5%", left: "-13%", width: "40%", rotate: "-20deg" } },
-  { parallax: "0.04", style: { top: "67%", right: "-12%", width: "40%", rotate: "165deg" } },
-  { parallax: "0.04", style: { top: "78%", left: "-13%", width: "40%", rotate: "14deg", scale: "1 -1" } },
-  { parallax: "0.04", style: { top: "91%", right: "-12%", width: "42%", rotate: "-10deg", scale: "-1 1" } },
+  { parallax: "0.04", style: { top: "17%", left: "-14%", width: "44%", rotate: "12deg", scale: "-1 -1" } },
+  { parallax: "0.04", style: { top: "29%", right: "-13%", width: "42%", rotate: "-14deg" } },
+  { parallax: "0.04", style: { top: "41%", left: "-14%", width: "44%", rotate: "-10deg", scale: "-1 1" } },
+  { parallax: "0.04", style: { top: "53%", right: "-14%", width: "44%", rotate: "10deg", scale: "1 -1" } },
+  { parallax: "0.04", style: { top: "65%", left: "-13%", width: "42%", rotate: "14deg", scale: "-1 -1" } },
+  { parallax: "0.04", style: { top: "77%", right: "-14%", width: "44%", rotate: "-12deg" } },
 ];
+// Page end on routes without an Apply section.
+const KRACKLE_END: typeof KRACKLE = [
+  { parallax: "0.06", style: { top: "83%", right: "-25%", width: "82%", rotate: "6deg", scale: "1 -1" } },
+  { parallax: "0.04", style: { top: "90%", left: "-14%", width: "46%", rotate: "8deg", scale: "-1 1" } },
+];
+/**
+ * Apply section: one stream in from each side, pinned to the section instead of the page so
+ * the pair stays balanced at any page height. The stream runs at 75% of the art's height
+ * (25% when flipped); `at` is where that line sits, in px below the section's nexus.
+ */
+const APPLY_NEXUS = "09";
+const ART_RATIO = 1300 / 1600;
+function applyKrackle(w: number, y: number): CSSProperties[] {
+  const top = (at: number, width: number, line: number) => Math.round(y + at - w * width * ART_RATIO * line);
+  return [
+    { top: top(270, 0.8, 0.25), right: "-25%", width: "80%", rotate: "6deg", scale: "1 -1" },
+    { top: top(430, 0.8, 0.75), left: "-25%", width: "80%", rotate: "6deg", scale: "-1 1" },
+  ];
+}
 
 // Halftone: one page-wide grid of fine print dots (same scale as the panels), tinted by soft
 // pools of colour. A single grid means pools can overlap without the dots clashing.
@@ -199,7 +219,10 @@ export function Backdrop() {
       raf = requestAnimationFrame(() => {
         const next = measure(site);
         setSize((prev) =>
-          prev && prev.w === next.w && prev.h === next.h && prev.nexus.every((p, i) => p.y === next.nexus[i]?.y)
+          prev &&
+          prev.w === next.w &&
+          prev.h === next.h &&
+          prev.nexus.every((p, i) => p.y === next.nexus[i]?.y)
             ? prev
             : next,
         );
@@ -216,6 +239,9 @@ export function Backdrop() {
 
   const cosmos = useMemo(() => (size ? buildCosmos(size.w, size.h) : null), [size]);
   const thread = useMemo(() => (size ? buildThread(size.w, size.h, size.nexus, size.clear) : null), [size]);
+
+  const applyY = size?.nexus.find((n) => n.n === APPLY_NEXUS)?.y;
+  const streams = applyY === undefined ? [...KRACKLE, ...KRACKLE_END] : KRACKLE;
 
   // Orb rides the thread at the middle of the viewport.
   useEffect(() => {
@@ -293,7 +319,7 @@ export function Backdrop() {
       )}
 
       {/* 3 · Kirby krackle: energy streams (the design's own art) */}
-      {KRACKLE.map((k, i) => (
+      {streams.map((k, i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={i}
@@ -304,6 +330,12 @@ export function Backdrop() {
           data-parallax={k.parallax}
         />
       ))}
+      {size &&
+        applyY !== undefined &&
+        applyKrackle(size.w, applyY).map((style, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={`apply-${i}`} src={STREAM} alt="" className="bd-krackle" style={style} />
+        ))}
 
       {/* 4 · grain */}
       <div className="bd-grain" />

@@ -2,20 +2,22 @@
 
 import { useState } from "react";
 import { FAQS } from "@/data/site";
+import { FINAL, PRIORITY } from "@/lib/deadlines";
 import { Art } from "./Art";
 import { RansomHeading } from "./RansomHeading";
+
+const DEADLINE_ANSWER = `Not if you're quick. Applications close ${FINAL.long}, and anyone who applies by ${PRIORITY.long} gets priority review.`;
 
 export function Faq() {
   const [open, setOpen] = useState(0);
 
   return (
-    <section id="faq" className="sec" data-nexus="07" aria-labelledby="faq-h">
+    <section id="faq" className="sec" data-nexus="08" aria-labelledby="faq-h">
       <div className="sec-head">
         <p className="caption caption--verse">But lurking in the shadows…</p>
       </div>
 
-      <div className="faq panel halftone" data-panel>
-        <span className="flag flag--ink pixel">EARTH-666 · VILLAIN INTERROGATION</span>
+      <div className="faq panel" data-panel>
         <RansomHeading id="faq-h" text="ANY QUESTIONS?" />
         <p className="faq-sub hand">He has questions. Our hero has answers.</p>
 
@@ -55,7 +57,7 @@ export function Faq() {
                   <div id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`} className="faq-a" hidden={!isOpen}>
                     <div className="faq-a-bubble">
                       <span className="faq-who pixel">THE HERO (YOU)</span>
-                      <p>{f.a}</p>
+                      <p>{f.deadline ? DEADLINE_ANSWER : f.a}</p>
                     </div>
                     <span className="faq-avatar" aria-hidden>
                       <Art name="Portal5" />

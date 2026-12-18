@@ -47,7 +47,7 @@
   --ff-marker: var(--font-marker), cursive;
   --ff-mono: var(--font-mono), monospace;
 
-  --pad-y: clamp(56px, 5.6vw, 110px);
+  --pad-y: clamp(88px, 9vw, 176px);
   --pad-x: clamp(16px, 3vw, 56px);
   --panel-pad: clamp(16px, 2.2vw, 40px);
   --burst: polygon(50% 0%, 55.2% 17.4%, 65.5% 2.4%, 65% 20.6%, 79.4% 9.5%, 73.3% 26.7%, 90.5% 20.6%, 79.4% 35%, 97.6% 34.5%, 82.6% 44.8%, 100% 50%, 82.6% 55.2%, 97.6% 65.5%, 79.4% 65%, 90.5% 79.4%, 73.3% 73.3%, 79.4% 90.5%, 65% 79.4%, 65.5% 97.6%, 55.2% 82.6%, 50% 100%, 44.8% 82.6%, 34.5% 97.6%, 35% 79.4%, 20.6% 90.5%, 26.7% 73.3%, 9.5% 79.4%, 20.6% 65%, 2.4% 65.5%, 17.4% 55.2%, 0% 50%, 17.4% 44.8%, 2.4% 34.5%, 20.6% 35%, 9.5% 20.6%, 26.7% 26.7%, 20.6% 9.5%, 35% 20.6%, 34.5% 2.4%, 44.8% 17.4%);
@@ -71,6 +71,36 @@
 html {
   scroll-behavior: smooth;
   background: var(--deep);
+  color-scheme: dark;
+}
+a,
+button,
+summary,
+label {
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+/* Keyboard users can jump past the nav. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  font-family: var(--ff-display);
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--pow);
+  border: 3px solid var(--ink);
+  transform: translateY(-160%);
+}
+.skip-link:focus-visible {
+  transform: none;
 }
 body {
   margin: 0;
@@ -90,6 +120,12 @@ a {
 }
 section[id] {
   scroll-margin-top: 84px;
+}
+@media (max-width: 560px) {
+  /* The phone nav is two rows tall. */
+  section[id] {
+    scroll-margin-top: 118px;
+  }
 }
 .sr-only {
   position: absolute;
@@ -117,7 +153,7 @@ section[id] {
 .panel {
   position: relative;
   border: 4px solid var(--ink);
-  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: 10px 10px 0 var(--ink);
 }
 .outlined {
   -webkit-text-stroke: 3px var(--ink);
@@ -189,6 +225,24 @@ section[id] {
 .btn--pow:hover {
   box-shadow: 6px 6px 0 var(--rift);
 }
+/* Primary call to action (every Apply button): the one yellow button on screen,
+   thick ink frame and a red offset so it reads on any panel or the dark void. */
+.btn--primary {
+  color: var(--ink);
+  background: var(--pow);
+  border-width: 4px;
+  box-shadow: 5px 5px 0 var(--verse), 5px 5px 0 4px var(--ink);
+}
+.btn--primary:hover {
+  box-shadow: 7px 7px 0 var(--verse), 7px 7px 0 4px var(--ink);
+}
+.btn--primary:active {
+  box-shadow: 2px 2px 0 var(--verse), 2px 2px 0 4px var(--ink);
+}
+.btn--lg {
+  font-size: clamp(22px, 2vw, 32px);
+  padding: 15px 26px 13px;
+}
 
 /* Starburst shape (20 points). */
 .burst {
@@ -234,11 +288,18 @@ section[id] {
   transform: rotate(var(--r, 0deg));
 }
 .ransom-lead {
-  font-family: var(--ff-doodle);
-  font-weight: 400;
-  font-size: calc(var(--rs) * 0.6);
+  /* Solid label so the lead-in reads over any backdrop art. */
+  font-family: var(--ff-display);
+  font-weight: 900;
+  font-size: calc(var(--rs) * 0.5);
   line-height: 1;
+  letter-spacing: 0.02em;
   color: var(--pow);
+  background: var(--ink);
+  padding: 0.14em 0.3em 0.1em;
+  border: 4px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--verse);
+  transform: rotate(-2deg);
   align-self: center;
 }
 .ransom--sm {
