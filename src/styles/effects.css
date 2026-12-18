@@ -1,49 +1,4 @@
-/* ── Ink reveal ───────────────────────────────────────────────────────
-   Only when JS is running (html.js, set pre-paint). Final inset is negative
-   so letter rotation and hard shadows are never clipped. */
-html.js [data-ink] {
-  clip-path: inset(-25% 102% -25% -6%);
-  transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.2, 1);
-}
-html.js [data-ink].inked {
-  clip-path: inset(-25% -6% -25% -6%);
-}
-
-/* ── Panel glitch (MOTION only; classes added by Effects) ─────────────── */
-.glitch-wait {
-  opacity: 0;
-}
-.glitch-in {
-  animation: glitch-in 0.6s steps(6) both;
-}
-@keyframes glitch-in {
-  0% {
-    opacity: 0;
-    clip-path: inset(40% 0 45% 0);
-    transform: translateX(-24px);
-  }
-  20% {
-    opacity: 1;
-    clip-path: inset(10% 0 70% 0);
-    transform: translateX(18px);
-    filter: drop-shadow(-8px 0 0 var(--verse)) drop-shadow(8px 0 0 var(--rift));
-  }
-  45% {
-    clip-path: inset(60% 0 5% 0);
-    transform: translateX(-10px);
-  }
-  70% {
-    clip-path: inset(0 0 30% 0);
-    transform: translateX(6px);
-    filter: drop-shadow(4px 0 0 var(--verse)) drop-shadow(-4px 0 0 var(--rift));
-  }
-  100% {
-    opacity: 1;
-    clip-path: inset(-20px -20px -20px -20px);
-    transform: none;
-    filter: none;
-  }
-}
+/* ── Panel glitch (lib/motion.ts) ─────────────────────────────────────── */
 .is-glitching {
   animation: idle-glitch 0.4s steps(4);
 }
@@ -61,6 +16,112 @@ html.js [data-ink].inked {
     transform: translateX(3px);
     filter: drop-shadow(5px 0 0 var(--verse)) drop-shadow(-5px 0 0 var(--rift));
   }
+}
+
+/* ── Universe shifts (lib/motion.ts) ──────────────────────────────────── */
+/* Quick slice-and-split glitch; the shape swap happens in the middle of it. Uses the
+   individual translate property so it stacks on top of each element's own transform. */
+.shift-glitch {
+  animation: shift-glitch 0.28s steps(1) both;
+}
+@keyframes shift-glitch {
+  0% {
+    translate: -7px 0;
+    clip-path: inset(8% -20px 55% -20px);
+    filter: drop-shadow(-5px 0 0 var(--verse)) drop-shadow(5px 0 0 var(--rift));
+  }
+  25% {
+    translate: 6px 1px;
+    clip-path: inset(48% -20px 6% -20px);
+  }
+  50% {
+    translate: -3px 0;
+    clip-path: inset(-20px -20px 28% -20px);
+    filter: drop-shadow(4px 0 0 var(--verse)) drop-shadow(-4px 0 0 var(--rift));
+  }
+  75% {
+    translate: 2px 0;
+    clip-path: none;
+  }
+  100% {
+    translate: none;
+    clip-path: none;
+    filter: none;
+  }
+}
+/* The alternate-universe shapes an object can snap to. Changes land mid-glitch as a snap
+   (no transition), so a tilt never sways in. */
+[data-shape="1"] {
+  border-radius: 999px !important; /* pill */
+}
+[data-shape="2"] {
+  border-radius: 28px 3px 28px 3px !important; /* leaf, tipped */
+  rotate: -3deg;
+}
+[data-shape="3"] {
+  border-radius: 0 30px 0 30px !important; /* ticket */
+}
+[data-shape="5"] {
+  rotate: 4deg; /* knocked askew */
+  scale: 1.04;
+}
+[data-shape="4"] {
+  border-radius: 46% 14% 40% 18% / 24% 44% 20% 46% !important; /* blob */
+}
+
+/* Boxes with text near their corners get gentler corners, so no shape cuts the words off. */
+:is(.cd-cell, .cd-due-item, .gcell, .tcard, .hero-date, .keynote-photo):is([data-shape="1"], [data-shape="4"]) {
+  border-radius: 26px !important;
+}
+
+/* Panel tear: an inverted strip that jitters sideways and fades. */
+.glitch-band {
+  position: absolute;
+  left: -2%;
+  width: 104%;
+  z-index: 4;
+  pointer-events: none;
+  background: #fff;
+  mix-blend-mode: difference;
+  animation: glitch-band 0.44s steps(1) both;
+}
+@keyframes glitch-band {
+  0% {
+    translate: -14px 0;
+    opacity: 1;
+  }
+  25% {
+    translate: 10px 0;
+  }
+  50% {
+    translate: -6px 0;
+    opacity: 0.85;
+  }
+  75% {
+    translate: 3px 0;
+    opacity: 0.55;
+  }
+  100% {
+    translate: none;
+    opacity: 0;
+  }
+}
+
+/* Ransom letters mid-scramble (size held by JS) and the inverted flash. */
+.l-glitch {
+  overflow: clip;
+  filter: drop-shadow(-3px 0 0 var(--verse)) drop-shadow(3px 0 0 var(--rift));
+}
+.l-invert {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* ── Scroll warp (lib/motion.ts) ─────────────────────────────────────────
+   --sv: scroll speed -1…1, set on the section while you scroll. Colour only, no movement. */
+.warping .ransom-l {
+  text-shadow:
+    calc(var(--sv) * -6px) 0 0 var(--verse),
+    calc(var(--sv) * 6px) 0 0 var(--rift);
 }
 
 /* ── Portal jump overlay ──────────────────────────────────────────────
@@ -263,11 +324,4 @@ html.js [data-ink].inked {
 .warp--hold .warp-hint,
 .warp--out .warp-hint {
   display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.js [data-ink] {
-    clip-path: none;
-    transition: none;
-  }
 }

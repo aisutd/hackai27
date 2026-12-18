@@ -47,11 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // `js` is added before paint so ink-reveal elements only start hidden when JS can reveal them.
-    <html lang="en" className={fontVars} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-      </head>
+    <html lang="en" className={fontVars}>
       <body>
         <PortalJumpProvider>{children}</PortalJumpProvider>
         <Analytics />

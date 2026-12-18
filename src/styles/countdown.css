@@ -51,8 +51,7 @@
   gap: clamp(10px, 1vw, 16px);
   padding: clamp(14px, 1.2vw, 20px);
   background-color: var(--page);
-  --dot: rgba(132, 76, 255, 0.16);
-  box-shadow: 12px 12px 0 rgba(0, 0, 0, 0.5);
+  box-shadow: 12px 12px 0 var(--ink);
 }
 
 /* Inner comic panel + corner tag (shared with other sections). */
@@ -83,21 +82,12 @@
   background: var(--purple-deep);
   color: #fff;
 }
-/* Radial speed lines. */
-.speed::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from 0deg at 72% 38%, rgba(0, 0, 0, 0.13) 0 2deg, transparent 2deg 9deg);
-  pointer-events: none;
-}
-
 .cd-title {
   grid-column: span 8;
   min-height: clamp(200px, 18vw, 340px);
   display: flex;
   align-items: center;
-  background: radial-gradient(circle, rgba(226, 92, 66, 0.5) 2px, transparent 2.6px) 0 0 / 10px 10px, var(--verse);
+  background: var(--verse);
   padding: clamp(40px, 3.4vw, 60px) clamp(18px, 2.2vw, 40px) clamp(18px, 2vw, 32px);
 }
 .cd-krackle {
@@ -136,8 +126,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: clamp(40px, 3vw, 56px) clamp(16px, 1.8vw, 30px) clamp(16px, 1.6vw, 26px);
-  background-color: var(--paper);
-  --dot: rgba(132, 76, 255, 0.35);
+  background: var(--paper);
   color: var(--ink);
 }
 .cd-kick-date {
@@ -149,13 +138,6 @@
   font-size: clamp(9px, 0.8vw, 12px);
   letter-spacing: 0.06em;
 }
-.cd-admit {
-  font-size: clamp(8px, 0.7vw, 11px);
-  color: #fff;
-  background: var(--ink);
-  padding: 6px 9px 5px;
-}
-
 /* Clock cells. */
 .cd-cells {
   grid-column: 1 / -1;
@@ -174,42 +156,20 @@
   --nsh: var(--rift);
 }
 .cd-cell--red {
-  background-color: var(--verse);
-  --dot: rgba(226, 92, 66, 0.55);
+  background: var(--verse);
 }
 .cd-cell--yellow {
-  background-color: var(--pow);
-  --dot: rgba(200, 150, 0, 0.5);
+  background: var(--pow);
   --num: var(--ink);
   --label: var(--ink);
 }
 .cd-cell--purple {
-  background-color: var(--purple-deep);
-  --dot: rgba(160, 120, 255, 0.55);
+  background: var(--purple-deep);
   --nsh: var(--verse);
 }
 .cd-cell.cd-cell--blue {
-  background: repeating-conic-gradient(from 0deg at 60% 45%, rgba(255, 255, 255, 0.1) 0 2deg, transparent 2deg 8deg),
-    radial-gradient(circle, rgba(111, 168, 255, 0.55) 2.2px, transparent 2.8px) 0 0 / 11px 11px, var(--rift);
+  background: var(--rift);
   --nsh: var(--verse);
-}
-.cd-cell-tag {
-  font-size: clamp(8px, 0.7vw, 11px);
-  color: var(--pow);
-  background: var(--ink);
-  padding: 5px 8px 4px;
-}
-.cd-tick {
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  font-size: clamp(14px, 1.3vw, 24px);
-  color: var(--verse);
-  background: var(--pow);
-  border: 0 solid var(--ink);
-  border-width: 0 0 4px 4px;
-  padding: 4px 10px 2px;
-  -webkit-text-stroke: 1px var(--ink);
 }
 .cd-cell-num {
   flex: 1;
@@ -231,65 +191,79 @@
   text-shadow: 2px 2px 0 var(--ink);
 }
 
-/* Breach meter. */
-.cd-meter {
+/* Application deadlines (replaces the old applicant meter). */
+.cd-due {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr);
   align-items: center;
-  gap: 12px clamp(16px, 1.6vw, 30px);
-  padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.6vw, 30px);
-  background-color: var(--page);
-  --dot: rgba(132, 76, 255, 0.2);
+  gap: 16px clamp(16px, 2vw, 36px);
+  padding: clamp(16px, 1.6vw, 26px) clamp(16px, 1.8vw, 32px);
+  background: #fff;
   color: var(--ink);
 }
-.cd-meter-head {
+.cd-due-head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
-.cd-meter-head .pixel {
+.cd-due-head .pixel {
   font-size: clamp(8px, 0.75vw, 12px);
   color: var(--verse);
 }
-.cd-meter-head .display {
-  font-size: clamp(22px, 1.9vw, 36px);
+.cd-due-head h3 {
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 44px);
 }
-.cd-meter-bar {
+.cd-due-list {
   display: grid;
-  grid-template-columns: repeat(46, minmax(0, 1fr));
-  height: clamp(30px, 2.6vw, 48px);
-  background: #e6dcff;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cd-due-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "tag tag" "date left" "note note";
+  align-items: center;
+  gap: 6px 12px;
+  padding: 14px 16px 13px;
   border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
 }
-.cd-meter-bar span + span {
-  border-left: 2px solid rgba(11, 8, 18, 0.35);
+.cd-due-item--priority {
+  background: var(--pow);
 }
-.cd-meter-bar span:not([style]) {
-  border-left-color: transparent;
+.cd-due-item--final {
+  background: var(--verse);
+  color: #fff;
 }
-.cd-meter-scale {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: clamp(7px, 0.65vw, 10px);
+.cd-due-tag {
+  grid-area: tag;
+  font-size: clamp(8px, 0.72vw, 11px);
 }
-.cd-meter-count {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.cd-due-date {
+  grid-area: date;
+  font-size: clamp(28px, 2.6vw, 46px);
 }
-.cd-meter-count .display {
-  font-size: clamp(22px, 1.9vw, 36px);
+.cd-due-note {
+  grid-area: note;
+  font-weight: 600;
+  font-size: clamp(13px, 1vw, 16px);
+}
+.cd-due-left {
+  grid-area: left;
+  font-size: clamp(8px, 0.72vw, 11px);
   white-space: nowrap;
+  padding: 6px 8px 5px;
+  color: #fff;
+  background: var(--ink);
 }
-.cd-meter-count b {
-  font-size: 1.6em;
-  color: var(--verse);
-}
-.cd-meter-count .pixel {
-  font-size: clamp(7px, 0.65vw, 10px);
+.cd-due-item--final .cd-due-left {
+  color: var(--ink);
+  background: var(--pow);
 }
 
 /* Narrator balloon + CTAs. */
@@ -299,8 +273,7 @@
   place-items: center;
   min-height: clamp(180px, 14vw, 280px);
   padding: 46px 20px 30px;
-  background-color: var(--rift);
-  --dot: rgba(111, 168, 255, 0.55);
+  background: var(--rift);
 }
 .oval {
   position: relative;
@@ -347,15 +320,12 @@
   justify-content: center;
   gap: 18px;
   padding: clamp(18px, 2vw, 36px);
-  background-color: var(--purple-deep);
-  --dot: rgba(160, 120, 255, 0.55);
+  background: var(--purple-deep);
 }
-.btn.btn--verse {
-  background: var(--verse);
+.cd-ctas-due {
+  margin: -6px 0 4px;
+  font-size: clamp(8px, 0.75vw, 12px);
   color: #fff;
-}
-.btn.btn--verse:hover {
-  color: var(--pow);
 }
 
 @media (max-width: 1000px) {
@@ -368,12 +338,8 @@
   .cd-cells {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .cd-meter {
-    grid-template-columns: 1fr auto;
-  }
-  .cd-meter-body {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .cd-due {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 560px) {
@@ -389,6 +355,9 @@
   .cd-ctas .btn {
     width: 100%;
     justify-content: center;
+  }
+  .cd-due-list {
+    grid-template-columns: 1fr;
   }
 }
 

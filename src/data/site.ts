@@ -1,12 +1,57 @@
 // All page content lives here. Copy is verbatim from the design handoff README §Content.
 // Anything marked PLACEHOLDER was not in the handoff and still needs real content.
 
-/** Panel glitch-in, idle micro-glitch and parallax. Off by default per the handoff;
- *  ink reveals, hover feedback and the portal jump always run (unless reduced motion). */
-export const MOTION = false;
+/** Ambient motion: parallax, the scroll warp and the "universe shift"
+ *  glitches (lib/motion.ts). The handoff had this off; switched on for more life.
+ *  Hover feedback and the portal jump always run. Reduced motion turns all of it off. */
+export const MOTION = true;
 
 /** Kickoff: doors open 09:00 CST on 20 Feb 2027. */
 export const KICKOFF = "2027-02-20T09:00:00-06:00";
+
+/** The weekend itself, shown wherever the date or year appears. */
+export const EVENT = {
+  year: "2027",
+  days: "FEB 20–21",
+  dates: "FEB 20–21, 2027",
+  where: "ECSW · UT DALLAS",
+} as const;
+
+/**
+ * Application deadlines (11:59 PM Central). Every deadline on the site, and the
+ * "days left" counters, are worked out from these two dates.
+ * PLACEHOLDER: both dates are stand-ins until the team confirms them.
+ */
+export const DEADLINES = {
+  priority: "2027-01-10T23:59:00-06:00",
+  final: "2027-02-06T23:59:00-06:00",
+} as const;
+
+/**
+ * Flip each to true once it's announced. Until then the section shows a
+ * "coming soon" placeholder instead of the draft content below.
+ */
+export const RELEASED = {
+  tracks: false,
+  sponsors: false,
+  schedule: false,
+  keynote: false,
+} as const;
+
+/** Keynote speaker. PLACEHOLDER until announced (RELEASED.keynote). */
+export const KEYNOTE = {
+  name: "To be announced",
+  role: "",
+  talk: "",
+  /** Headshot in /public, e.g. "/assets/keynote.jpg". */
+  photo: "",
+};
+
+/**
+ * AIS wordmark for the top-right of the nav. Save the logo at this path in /public
+ * and it appears automatically; until the file exists an "AIS" badge stands in.
+ */
+export const AIS_LOGO = "/assets/ais_logo_black.png";
 
 export const LINKS = {
   apply: "/apply", // PLACEHOLDER: swap for the real application URL when it exists
@@ -20,19 +65,36 @@ export const LINKS = {
     "https://calendar.google.com/calendar/render?action=TEMPLATE&text=HackAI%202027&dates=20270220T150000Z/20270221T150000Z&location=ECSW%2C%20UT%20Dallas&details=https%3A%2F%2Fhackai.org",
 } as const;
 
-/** Wire to a real API later. */
-export const APPLICANTS = { count: 412, capacity: 600 };
+export type NavLink = { label: string; href: string; section?: string; external?: true };
 
-export type NavLink = { label: string; href: string; section?: string };
-
+/** Top nav: kept to the four things people look for, plus the APPLY button. */
 export const NAV_LINKS: NavLink[] = [
-  { label: "COUNTDOWN", href: "#countdown", section: "countdown" },
-  { label: "GALLERY", href: "#gallery", section: "gallery" },
   { label: "TRACKS", href: "#tracks", section: "tracks" },
   { label: "SPONSORS", href: "#sponsors", section: "sponsors" },
   { label: "SCHEDULE", href: "#schedule", section: "schedule" },
   { label: "FAQ", href: "#faq", section: "faq" },
+];
+
+/** Footer: every section, plus the pages and outside links that aren't in the top nav. */
+export const FOOTER_LINKS: NavLink[] = [
+  { label: "COUNTDOWN", href: "#countdown", section: "countdown" },
+  { label: "GALLERY", href: "#gallery", section: "gallery" },
+  { label: "TRACKS", href: "#tracks", section: "tracks" },
+  { label: "SPONSORS", href: "#sponsors", section: "sponsors" },
+  { label: "KEYNOTE", href: "#keynote", section: "keynote" },
+  { label: "SCHEDULE", href: "#schedule", section: "schedule" },
+  { label: "FAQ", href: "#faq", section: "faq" },
   { label: "HEROES", href: LINKS.heroes },
+  { label: "HACKER GUIDE ↗", href: LINKS.notion, external: true },
+  { label: "TRAILER ↗", href: LINKS.trailer, external: true },
+];
+
+/** Last year by the numbers, above the gallery. PLACEHOLDER: swap in the real HackAI 2026 figures. */
+export const STATS: { value: string; label: string }[] = [
+  { value: "500+", label: "HACKERS" },
+  { value: "100+", label: "PROJECTS BUILT" },
+  { value: "$10K", label: "IN PRIZES" },
+  { value: "24", label: "HOURS OF HACKING" },
 ];
 
 export type TrackKind = "open" | "stack" | "adv";
@@ -58,7 +120,24 @@ export const TRACKS: Track[] = [
   { n: "09", name: "NVRE", desc: "Make a project.", kind: "open", serial: "HAI-097", prize: "TBA" },
 ];
 
-export const SPONSORS = ["Texas Instruments", "IEEE UTD", "NVRE", "Rindler", "Nebula Labs", "Dallas AI"];
+export type Sponsor = {
+  name: string;
+  /** Logo in /public, e.g. "/sponsors/ti.svg". Shown as-is on a plain white tile. */
+  logo?: string;
+  url?: string;
+  /** "title" sponsors get a wide tile; everyone else shares the grid. */
+  tier?: "title" | "partner";
+};
+
+// Draft list, hidden until RELEASED.sponsors.
+export const SPONSORS: Sponsor[] = [
+  { name: "Texas Instruments", tier: "title" },
+  { name: "IEEE UTD" },
+  { name: "NVRE" },
+  { name: "Rindler" },
+  { name: "Nebula Labs" },
+  { name: "Dallas AI" },
+];
 
 export type ScheduleKind = "m" | "w" | "f" | "s";
 export type ScheduleRow = { time: string; event: string; where: string; kind: ScheduleKind };
@@ -101,23 +180,28 @@ export const GALLERY: GalleryShot[] = [
   { tag: "EARTH-199999 · MIDNIGHT", note: "pizza dimension" },
 ];
 
-export type Faq = { q: string; a: string };
+/** `deadline: true` answers with the live dates from DEADLINES instead of `a`. */
+export type Faq = { q: string; a: string; deadline?: true };
 
 export const FAQS: Faq[] = [
   {
     q: "You? A hacker? You have never even been to one of these.",
-    a: "Doesn't matter. Most teams are first-timers, and the Best Beginner track was built for exactly that.",
+    a: "Doesn't matter. Most teams are first-timers, and mentors are around all weekend to help.",
   },
   { q: "Surely entry costs a fortune, fool.", a: "It's free. Food, workshops and swag included." },
   {
     q: "You will face me alone!",
-    a: "Teams go up to 4. No team? We form them at Team Building, 11:30AM Saturday.",
+    a: "Teams go up to 4. No team? We'll help you find one at kickoff.",
   },
   {
     q: "And what will you bring into battle? A stick?",
     a: "A laptop, a charger and your student ID. We handle the rest.",
   },
-  { q: "Your timeline collapses at 11PM.", a: "DevPost submissions are due 11:00PM Saturday. We'll ship early." },
+  {
+    q: "The portal closes before you even apply!",
+    a: "",
+    deadline: true,
+  },
 ];
 
 /** Comic SFX that get sucked into the portal on Apply. */
