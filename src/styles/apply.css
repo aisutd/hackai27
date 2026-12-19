@@ -543,7 +543,9 @@
 .ap-bench {
   position: relative;
   margin: 8px 0 0 calc(-1 * (var(--side) + var(--gap)));
-  filter: var(--ap-halo) drop-shadow(8px 8px 0 var(--ink));
+  /* Keep this clipped illustration flat: chained SVG drop shadows leave
+     white raster streaks outside its edge while the book is transformed. */
+  filter: none;
 }
 .ap-bench svg {
   display: block;
