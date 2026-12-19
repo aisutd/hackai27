@@ -50,6 +50,8 @@ export function RansomHeading({ text, lead, size = "lg", as: Tag = "h2", classNa
               "--r": `${(rand() * 6 - 3).toFixed(2)}deg`,
               "--k": (0.91 + rand() * 0.16).toFixed(3),
               "--sh": f.sh,
+              "--auth-letter-bg": variant === "auth" ? f.bg : undefined,
+              "--auth-letter-fg": variant === "auth" ? f.fg : undefined,
               background: f.bg,
               color: f.fg,
               fontFamily: font,
