@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Art } from "@/components/Art";
 import { Backdrop } from "@/components/Backdrop";
+import { Effects } from "@/components/Effects";
 import { RansomHeading } from "@/components/RansomHeading";
 import { KrackleArt } from "@/components/apply/ApplyArt";
 import { AuthForm } from "./AuthForm";
@@ -21,7 +22,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         <Link href="/" className="auth-back">BACK TO EVENT</Link>
       </header>
       <main className="auth-layout" id="main">
-        <section className="auth-intro" aria-label={signup ? "Your next chapter" : "Welcome back"}>
+        <section className="auth-intro" data-nexus="auth" data-motion-panel aria-label={signup ? "Your next chapter" : "Welcome back"}>
           <p className="auth-eyebrow auth-desktop">FEB 20–21 · UT DALLAS</p>
           <p className="auth-eyebrow auth-mobile">HACKAI 2027 / YOUR PORTAL</p>
           <div className="auth-desktop">
@@ -45,6 +46,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         <span>HACKAI / 2027</span>
         <span>HELP HACK THE MULTIVERSE</span>
       </footer>
+      <Effects key={mode} parallax={false} />
     </div>
   );
 }
