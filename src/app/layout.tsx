@@ -13,6 +13,7 @@ import {
   Space_Mono,
 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { ClerkProvider } from "@clerk/nextjs";
 import { PortalJumpProvider } from "@/components/PortalJump";
 import "./globals.css";
 
@@ -49,7 +50,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={fontVars}>
       <body>
-        <PortalJumpProvider>{children}</PortalJumpProvider>
+        <ClerkProvider>
+  <PortalJumpProvider>{children}</PortalJumpProvider>
+</ClerkProvider>
         <Analytics />
       </body>
     </html>

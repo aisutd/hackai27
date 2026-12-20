@@ -53,3 +53,15 @@
   font-weight: 400;
 }
 
+
+.profile-signed-in {
+  color: #f8f1dc;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.profile-signed-in button {
+  margin-left: 8px;
+  color: #f5cf1f;
+  text-decoration: underline;
+  cursor: pointer;
+}
