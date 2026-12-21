@@ -47,7 +47,7 @@
 .auth-description { margin: 0; color: #51465e; font-size: 17px; line-height: 1.5; }
 .auth-form { display: flex; flex-direction: column; gap: 18px; margin: 0; }
 .auth-field { display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.4; font-weight: 700; }
-.auth-field input { width: 100%; min-width: 0; min-height: 58px; border: 1.5px solid #8d7ca8; border-radius: 2px; padding: 14px; background: #fff; color: #0b0812; font: 400 18px/1.5 "Comic Sans MS", "Comic Sans", cursive; }
+.auth-field input { width: 100%; min-width: 0; min-height: 58px; border: 1.5px solid #8d7ca8; border-radius: 2px; padding: 14px; background: #fff; color: #0b0812; font: 400 14px/1.5 var(--font-comic); }
 .auth-field input::placeholder { color: #746a80; opacity: 1; }
 .auth-field small { color: #675c73; font-size: 14px; font-weight: 500; }
 .auth-page button { cursor: pointer; }
