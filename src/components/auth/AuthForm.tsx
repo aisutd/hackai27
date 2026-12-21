@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { MOTION } from "@/data/site";
 import type { AuthMode } from "./AuthScreen";
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
@@ -12,6 +13,54 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [message, setMessage] = useState("");
   const password = useRef<HTMLInputElement>(null);
   const confirmation = useRef<HTMLInputElement>(null);
+  const [tilt, setTilt] = useState<{ button: number; direction: "left" | "right"; rotated: boolean; glitch: "enter" | "leave" | null } | null>(null);
+  const [headingGlitch, setHeadingGlitch] = useState(false);
+  const title = reset ? "RESET YOUR PASSWORD" : signup ? "CREATE YOUR ACCOUNT" : "ENTER THE PORTAL";
+  const alternateTitle = reset ? "RECOVER YOUR ACCESS" : signup ? "JOIN THE MULTIVERSE" : "WELCOME BACK, HERO";
+
+  useEffect(() => {
+    if (!MOTION || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timers = new Set<number>();
+    const later = (fn: () => void, delay: number) => {
+      const id = window.setTimeout(() => { timers.delete(id); fn(); }, delay);
+      timers.add(id);
+    };
+    const tiltButton = () => {
+      if (document.hidden) {
+        later(tiltButton, 6000);
+        return;
+      }
+      const hold = 4800 + Math.random() * 3200;
+      setTilt({ button: Math.floor(Math.random() * 3), direction: Math.random() < .5 ? "left" : "right", rotated: false, glitch: "enter" });
+      later(() => setTilt(current => current && { ...current, rotated: true }), 140);
+      later(() => setTilt(current => current && { ...current, glitch: null }), 320);
+      later(() => setTilt(current => current && { ...current, glitch: "leave" }), hold);
+      later(() => setTilt(current => current && { ...current, rotated: false }), hold + 140);
+      later(() => setTilt(null), hold + 320);
+      later(tiltButton, hold + 6000 + Math.random() * 4000);
+    };
+    const glitchHeading = () => {
+      if (!document.hidden) {
+        setHeadingGlitch(true);
+        later(() => setHeadingGlitch(false), 320);
+      }
+      later(glitchHeading, 11000 + Math.random() * 7000);
+    };
+    later(tiltButton, 3000);
+    later(glitchHeading, 6500);
+    return () => timers.forEach(id => window.clearTimeout(id));
+  }, []);
+
+  useEffect(() => {
+    router.prefetch(signup ? "/login" : "/signup");
+  }, [router, signup]);
+
+  function buttonMotion(button: number) {
+    return {
+      "data-auth-tilt": tilt?.button === button && tilt.rotated ? tilt.direction : undefined,
+      "data-auth-glitch": tilt?.button === button ? tilt.glitch ?? undefined : undefined,
+    };
+  }
 
   function checkConfirmation() {
     confirmation.current?.setCustomValidity(
@@ -33,10 +82,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     <section className="auth-paper" aria-labelledby="auth-title">
       <p className="auth-caption">{signup ? "ISSUE 01 / A NEW BEGINNING" : "RETURNING HERO / ACCESS FILE"}</p>
       <nav className="auth-tabs" aria-label="Account access">
-        <Link href="/login" className={!signup ? "is-selected" : ""} aria-current={!signup ? "page" : undefined}>LOG IN</Link>
-        <Link href="/signup" className={signup ? "is-selected" : ""} aria-current={signup ? "page" : undefined}>SIGN UP</Link>
+        <Link href="/login" {...buttonMotion(0)} className={!signup ? "is-selected" : ""} aria-current={!signup ? "page" : undefined}>LOG IN</Link>
+        <Link href="/signup" {...buttonMotion(1)} className={signup ? "is-selected" : ""} aria-current={signup ? "page" : undefined}>SIGN UP</Link>
       </nav>
-      <h2 id="auth-title">{reset ? "RESET YOUR PASSWORD" : signup ? "CREATE YOUR ACCOUNT" : "ENTER THE PORTAL"}</h2>
+      <h2 id="auth-title" className="auth-form-title" aria-label={title}>
+        <span className={headingGlitch ? "auth-title-base is-hidden" : "auth-title-base"} aria-hidden="true">{title}</span>
+        {headingGlitch && <span className="auth-title-echo" aria-hidden="true">{alternateTitle}</span>}
+      </h2>
       <p className="auth-description">{reset ? "Enter your email to recover access to your account." : signup
         ? "One account. Your entire HackAI journey."
         : "Good to see you again. Pick up where you left off."}</p>
@@ -66,7 +118,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <input type="checkbox" name="terms" required />
           <span>I agree to the Terms &amp; Conditions and Privacy Policy.</span>
         </label>}
-        <button className="auth-submit" type="submit">{reset ? "SEND RESET LINK" : signup ? "CREATE ACCOUNT" : "LOG IN"}</button>
+        <button className="auth-submit" {...buttonMotion(2)} type="submit">{reset ? "SEND RESET LINK" : signup ? "CREATE ACCOUNT" : "LOG IN"}</button>
         {message && <p className="auth-message" role="status">{message}</p>}
       </form>
       {reset

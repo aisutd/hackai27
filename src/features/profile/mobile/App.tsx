@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { useProfileTitleMotion } from '../useProfileTitleMotion';
+import { useProfileUser } from '../useProfileUser';
+import { SignedInAs } from '../SignedInAs';
 const imgQrEventCheckInPass = "/assets/profile/mobile/7763a700-5312-4f0a-9d9b-e1843207f00b.png";
 const imgQrEventCheckInPass1 = "/assets/profile/mobile/df203512-b541-48d4-b46a-1a965b48ba08.png";
 const imgGroup = "/assets/profile/mobile/4ddfc605-25e2-4cb7-9111-ac740729fd49.svg";
@@ -45,6 +48,7 @@ function ProfileSubmittedResponseArea({ className }: { className?: string }) {
 }
 
 function ProfileDesign() {
+  const profile = useProfileUser();
   return (
     <div className="bg-[#0b0812] relative size-full" data-node-id="2163:4528" data-name="Profile / New landing style / Mobile">
       <img className="space-background" src="/assets/profile/mobile/background.png" alt="" aria-hidden="true" />
@@ -54,7 +58,8 @@ function ProfileDesign() {
           <p className="[word-break:break-word] design-font-3 leading-[normal] not-italic relative shrink-0 text-[#f5cf1f] text-[10px] w-[382px]" data-node-id="2163:4621">
             ISSUE 01 / YOUR HACKAI IDENTITY
           </p>
-          <div className="content-stretch flex gap-[4px] items-center overflow-clip py-[5px] relative shrink-0" data-node-id="2163:4622" data-name="Cutout heading / YOUR PROFILE">
+          <SignedInAs email={profile.email} />
+          <div data-profile-title="cutout" role="heading" aria-level={2} aria-label="YOUR PROFILE" className="content-stretch flex gap-[4px] items-center overflow-clip py-[5px] relative shrink-0" data-node-id="2163:4622" data-name="Cutout heading / YOUR PROFILE">
             <div className="flex h-[37.494px] items-center justify-center relative shrink-0 w-[25.627px]" data-node-id="2163:4623">
               <div className="flex-none rotate-3">
                 <div className="bg-[#f8f1dc] content-stretch flex flex-col h-[36.3px] items-center justify-center overflow-clip relative w-[23.76px]" data-name="Paper letter">
@@ -239,15 +244,15 @@ function ProfileDesign() {
               01 / THE PERSON BEHIND THE PASS
             </p>
           </div>
-          <p className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[32px] w-[334px]" data-node-id="2163:4676">
+          <p data-profile-title="text" role="heading" aria-level={2} aria-label="PERSONAL INFO" className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[32px] w-[334px]" data-node-id="2163:4676">
             PERSONAL INFO
           </p>
           <div className="content-stretch flex flex-col gap-[22px] items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4677" data-name="Read-only fields">
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4678" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="First name" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="First name" value={profile.firstName} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4683" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Last name" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Last name" value={profile.lastName} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4688" data-name="Field row">
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Preferred name" value="Not provided" />
@@ -256,10 +261,10 @@ function ProfileDesign() {
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Phone number" value="Not provided" />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4698" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Personal email" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Personal email" value={profile.personalEmail} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4703" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD email" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD email" value={profile.utdEmail} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4708" data-name="Field row">
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD NetID" value="Not provided" />
@@ -296,7 +301,7 @@ function ProfileDesign() {
               02 / THE PAPER TRAIL
             </p>
           </div>
-          <p className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[34px] w-[326px]" data-node-id="2163:4751">
+          <p data-profile-title="text" role="heading" aria-level={2} aria-label="RÉSUMÉ" className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[34px] w-[326px]" data-node-id="2163:4751">
             RÉSUMÉ
           </p>
           <div className="[word-break:break-word] content-stretch flex gap-[12px] items-start leading-[normal] not-italic overflow-clip relative shrink-0 text-[#0b0812] w-[326px]" data-node-id="2163:4752" data-name="File">
@@ -321,7 +326,7 @@ function ProfileDesign() {
           <p className="[word-break:break-word] design-font-3 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[10px] w-[326px]" data-node-id="2163:4759">
             03 / ELSEWHERE IN THE MULTIVERSE
           </p>
-          <p className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[34px] w-[326px]" data-node-id="2163:4760">
+          <p data-profile-title="text" role="heading" aria-level={2} aria-label="FIND ME HERE" className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[34px] w-[326px]" data-node-id="2163:4760">
             FIND ME HERE
           </p>
           <div className="content-stretch flex flex-col gap-[22px] items-start overflow-clip relative shrink-0 w-[326px]" data-node-id="2163:4761" data-name="Read-only fields">
@@ -341,7 +346,7 @@ function ProfileDesign() {
           <p className="[word-break:break-word] design-font-3 leading-[normal] not-italic relative shrink-0 text-[#f5cf1f] text-[10px] w-[382px]" data-node-id="2163:4778">
             04 / PREVIOUSLY, IN YOUR APPLICATION…
           </p>
-          <div className="content-stretch flex gap-[4px] items-center overflow-clip py-[5px] relative shrink-0" data-node-id="2163:4779" data-name="Cutout heading / YOUR STORY">
+          <div data-profile-title="cutout" role="heading" aria-level={2} aria-label="YOUR STORY" className="content-stretch flex gap-[4px] items-center overflow-clip py-[5px] relative shrink-0" data-node-id="2163:4779" data-name="Cutout heading / YOUR STORY">
             <div className="flex h-[32.949px] items-center justify-center relative shrink-0 w-[22.521px]" data-node-id="2163:4780">
               <div className="flex-none rotate-3">
                 <div className="bg-[#f8f1dc] content-stretch flex flex-col h-[31.9px] items-center justify-center overflow-clip relative w-[20.88px]" data-name="Paper letter">
@@ -492,7 +497,7 @@ function ProfileDesign() {
               FIELD NOTES / ON FILE
             </p>
           </div>
-          <p className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[29px] w-[334px]" data-node-id="2163:4816">
+          <p data-profile-title="text" role="heading" aria-level={2} aria-label="YOUR SUPERPOWERS" className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[29px] w-[334px]" data-node-id="2163:4816">
             YOUR SUPERPOWERS
           </p>
           <div className="content-stretch flex flex-col gap-[22px] items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4817" data-name="Read-only fields">
@@ -518,7 +523,7 @@ function ProfileDesign() {
               </div>
             </div>
           </div>
-          <p className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[30px] w-[334px]" data-node-id="2163:4834">
+          <p data-profile-title="text" role="heading" aria-level={2} aria-label="MISSION DETAILS" className="[word-break:break-word] design-font-2 leading-[normal] not-italic relative shrink-0 text-[#0b0812] text-[30px] w-[334px]" data-node-id="2163:4834">
             MISSION DETAILS
           </p>
           <div className="content-stretch flex flex-col gap-[22px] items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4835" data-name="Read-only fields">
@@ -564,6 +569,7 @@ export default function App() {
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState(6445.44287109375);
   const canvasRef = useRef<HTMLDivElement>(null);
+  useProfileTitleMotion(canvasRef);
   useEffect(() => {
     const resize = () => setScale(Math.min(1, window.innerWidth / 430));
     resize();
