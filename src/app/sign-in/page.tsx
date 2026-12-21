@@ -1,9 +1,8 @@
-import { AuthCard } from "@/components/auth/AuthCard";
+import { Metadata } from "next";
+import { AuthScreen } from "@/components/auth/AuthScreen";
+
+export const metadata: Metadata = { title: "Log in · HackAI 2027" };
 
 export default function SignInPage() {
-  return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <AuthCard />
-    </main>
-  );
+  return <AuthScreen mode="login" />;
 }

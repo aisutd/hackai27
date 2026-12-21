@@ -51,7 +51,7 @@ function ProfileDesign() {
   const profile = useProfileUser();
   return (
     <div className="bg-[#0b0812] relative size-full" data-node-id="2163:4192" data-name="Profile / New landing style / Desktop">
-      <img className="space-background" src="/assets/profile/desktop/background.png" alt="" aria-hidden="true" />
+      <div className="space-background" aria-hidden="true" />
       <div className="absolute content-stretch flex flex-col gap-[36px] items-start left-[120px] overflow-clip top-[28px] w-[1200px]" data-node-id="2163:4280" data-name="Profile content">
 
         <div className="content-stretch flex flex-col gap-[14px] items-start overflow-clip relative shrink-0 w-[1200px]" data-node-id="2163:4284" data-name="Page introduction">
@@ -554,27 +554,56 @@ function ProfileDesign() {
 export default function App() {
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState(3011.162109375);
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   useProfileTitleMotion(canvasRef);
+
   useEffect(() => {
-    const resize = () => setScale(Math.min(1, window.innerWidth / 1440));
-    resize();
-    window.addEventListener('resize', resize);
-    const content = canvasRef.current?.querySelector<HTMLElement>('[data-name="Profile content"]');
+    const stage = stageRef.current;
+    const container = stage?.parentElement ?? stage;
+    const content = canvasRef.current?.querySelector<HTMLElement>(
+      '[data-name="Profile content"]',
+    );
+
     const measure = () => {
-      if (content) setHeight(content.offsetTop + content.offsetHeight + 32);
+      const width = container?.clientWidth || window.innerWidth;
+      if (width > 0) {
+        setScale(width / 1440);
+      }
+      if (content) {
+        setHeight(content.offsetTop + content.offsetHeight + 32);
+      }
     };
-    const observer = new ResizeObserver(measure);
-    if (content) observer.observe(content);
+
+    const resizeObserver = new ResizeObserver(measure);
+    if (container) resizeObserver.observe(container);
+    if (content) resizeObserver.observe(content);
+    window.addEventListener("resize", measure);
     measure();
+
     return () => {
-      window.removeEventListener('resize', resize);
-      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      resizeObserver.disconnect();
     };
   }, []);
-  return <div className="profile-stage" style={{ width: 1440 * scale, height: height * scale }}>
-    <div ref={canvasRef} className="profile-canvas" style={{ width: 1440, height, transform: 'scale(' + scale + ')' }}>
-      <ProfileDesign />
+
+  return (
+    <div
+      ref={stageRef}
+      className="profile-stage"
+      style={{ width: 1440 * scale, height: height * scale }}
+    >
+      <div
+        ref={canvasRef}
+        className="profile-canvas"
+        style={{
+          width: 1440,
+          height,
+          transform: `scale(${scale})`,
+        }}
+      >
+        <ProfileDesign />
+      </div>
     </div>
-  </div>;
+  );
 }

@@ -1,6 +1,20 @@
-.design-profile-desktop [data-name="Profile content"],
-.design-profile-mobile [data-name="Profile content"] {
-  gap: 24px;
+.design-profile-desktop,
+.design-profile-mobile {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+}
+
+.profile-stage {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-canvas {
+  transform-origin: top left;
 }
 
 .profile-comic-columns {
@@ -53,6 +67,14 @@
   font-weight: 400;
 }
 
+.space-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("/assets/profile/mobile/background.png");
+  background-size: cover;        /* or: repeat-y; background-size: 100% auto; */
+  background-position: top center;
+}
 
 .profile-signed-in {
   color: #f8f1dc;
