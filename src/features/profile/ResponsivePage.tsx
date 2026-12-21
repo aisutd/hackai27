@@ -1,25 +1,54 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
-import "./desktop/styles.css";
-import "./mobile/styles.css";
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import "./profile.css";
 
-const Desktop = dynamic(() => import("./desktop/App"), { ssr: false });
-const Mobile = dynamic(() => import("./mobile/App"), { ssr: false });
-const query = "(max-width: 767px)";
+const MOBILE_QUERY = "(max-width: 767px)";
+
 function subscribe(callback: () => void) {
-  const media = window.matchMedia(query);
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
+  if (typeof window === "undefined") return () => {};
+  const media = window.matchMedia(MOBILE_QUERY);
+  if (media.addEventListener) {
+    media.addEventListener("change", callback);
+    return () => media.removeEventListener("change", callback);
+  }
+  media.addListener(callback);
+  return () => media.removeListener(callback);
 }
-function getSnapshot() { return window.matchMedia(query).matches; }
-function getServerSnapshot() { return false; }
+
+function getSnapshot() {
+  return typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function getServerSnapshot() {
+  return false;
+}
 
 export default function ResponsivePage() {
   const mobile = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  return <div className={mobile ? "design-profile-mobile" : "design-profile-desktop"}>
-    {mobile ? <Mobile /> : <Desktop />}
-  </div>;
+  const [View, setView] = useState<ComponentType | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = mobile
+      ? Promise.all([import("./mobile/styles.css"), import("./mobile/App")]).then(([, m]) => m.default)
+      : Promise.all([import("./desktop/styles.css"), import("./desktop/App")]).then(([, m]) => m.default);
+
+    load.then((Component) => {
+      if (active) setView(() => Component);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [mobile]);
+
+  return (
+    <div
+      data-viewport={mobile ? "mobile" : "desktop"}
+      className={`${mobile ? "design-profile-mobile" : "design-profile-desktop"} flex min-h-full w-full flex-1 flex-col`}
+    >
+      {View ? <View /> : <div className="min-h-[70dvh] w-full flex-1" aria-busy="true" />}
+    </div>
+  );
 }

@@ -328,3 +328,16 @@ section[id] {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Portal colors used by the sign-in card (AuthCard) */
+@theme {
+  --color-brand: #2f5fe8;
+  --color-brand-mid: #4f7bff;
+  --color-brand-dark: #1f3aa3;
+  --color-brand-soft: #e1e8ff;
+  --color-brand-button: #3a56e4;
+  --color-ink-card: #16161a;
+  --color-ink-muted: #55555f;
+  --color-helper-ink: #a39f95;
+  --color-green: #356b2e;
+}
