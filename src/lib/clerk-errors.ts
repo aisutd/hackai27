@@ -5,7 +5,7 @@ export type AuthField = "email" | "password" | "code" | "form";
 
 export type AuthFieldErrors = Partial<Record<AuthField, string>>;
 
-/** Clerk names the offending input in `meta.paramName`; sign-in calls it "identifier". */
+/** Clerk names the offending input in `meta.paramName`; login calls it "identifier". */
 const FIELD_BY_PARAM_NAME: Record<string, AuthField> = {
   email_address: "email",
   identifier: "email",

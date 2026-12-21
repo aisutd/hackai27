@@ -329,7 +329,7 @@ section[id] {
   }
 }
 
-/* Portal colors used by the sign-in card (AuthCard) */
+/* Portal colors used by the login card (AuthCard) */
 @theme {
   --color-brand: #2f5fe8;
   --color-brand-mid: #4f7bff;

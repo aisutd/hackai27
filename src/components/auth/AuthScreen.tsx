@@ -89,6 +89,9 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [code, setCode] = useState("");
   const [codeVerified, setCodeVerified] = useState(false);
   const [message, setMessage] = useState("");
@@ -203,12 +206,31 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     );
   }
 
+  function EyeIcon({ open }: { open: boolean }) {
+    return open ? (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M3 3l18 18" />
+        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+        <path d="M9.9 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a18.2 18.2 0 0 1-3.3 4.3" />
+        <path d="M6.6 6.6A18.3 18.3 0 0 0 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.5" />
+      </svg>
+    );
+  }
+  
   const clearResetState = () => {
     setCode("");
     setNewPassword("");
     setCodeVerified(false);
     setMessage("");
     setFieldErrors({});
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setShowNewPassword(false);
   };
 
   const goToTargetRedirect = () => router.push(targetRedirect);
@@ -666,27 +688,36 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                     <small role="alert">{fieldErrors.code}</small>
                   )}
                 </label>
-                <label className="auth-field" htmlFor="reset-new-password">
-                  <span>New password</span>
-                  <input
-                    id="reset-new-password"
-                    name="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="Enter a new password"
-                    minLength={8}
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      clearError("password");
-                    }}
-                    aria-invalid={Boolean(fieldErrors.password)}
-                    required
-                  />
-                  {fieldErrors.password && (
-                    <small role="alert">{fieldErrors.password}</small>
-                  )}
-                </label>
+                <div className="auth-field">
+                  <label htmlFor="reset-new-password">New password</label>
+                  <div className="auth-password-wrap">
+                    <input
+                      id="reset-new-password"
+                      name="newPassword"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Enter a new password"
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        clearError("password");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="auth-password-toggle"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      aria-pressed={showNewPassword}
+                    >
+                      <EyeIcon open={showNewPassword} />
+                    </button>
+                  </div>
+                  {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
+                </div>
                 {formError && (
                   <p className="auth-message" role="alert">
                     {formError}
@@ -757,51 +788,67 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   )}
                 </label>
 
-                <label className="auth-field" htmlFor="auth-password">
-                  <span>Password</span>
-                  <input
-                    ref={passwordRef}
-                    id="auth-password"
-                    name="password"
-                    type="password"
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    placeholder={
-                      signup ? "Create a password" : "Enter your password"
-                    }
-                    minLength={signup ? 8 : undefined}
-                    aria-describedby={signup ? "password-hint" : undefined}
-                    aria-invalid={Boolean(fieldErrors.password)}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      clearError("password");
-                      checkConfirmation();
-                    }}
-                    required
-                  />
-                  {signup && (
-                    <small id="password-hint">Use at least 8 characters.</small>
-                  )}
-                  {fieldErrors.password && (
-                    <small role="alert">{fieldErrors.password}</small>
-                  )}
-                </label>
-
-                {signup && (
-                  <label className="auth-field" htmlFor="auth-confirm-password">
-                    <span>Confirm password</span>
+                <div className="auth-field">
+                  <label htmlFor="auth-password">Password</label>
+                  <div className="auth-password-wrap">
                     <input
-                      ref={confirmationRef}
-                      id="auth-confirm-password"
-                      name="confirmPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      placeholder="Re-enter your password"
-                      minLength={8}
-                      onChange={checkConfirmation}
+                      ref={passwordRef}
+                      id="auth-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={signup ? "new-password" : "current-password"}
+                      placeholder={signup ? "Create a password" : "Enter your password"}
+                      minLength={signup ? 8 : undefined}
+                      aria-describedby={signup ? "password-hint" : undefined}
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        clearError("password");
+                        checkConfirmation();
+                      }}
                       required
                     />
-                  </label>
+                    <button
+                      type="button"
+                      className="auth-password-toggle"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                    >
+                      <EyeIcon open={showPassword} />
+                    </button>
+                  </div>
+                  {signup && <small id="password-hint">Use at least 8 characters.</small>}
+                  {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
+                </div>
+
+                {signup && (
+                  <div className="auth-field">
+                    <label htmlFor="auth-confirm-password">Confirm password</label>
+                    <div className="auth-password-wrap">
+                      <input
+                        ref={confirmationRef}
+                        id="auth-confirm-password"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        placeholder="Re-enter your password"
+                        minLength={8}
+                        onChange={checkConfirmation}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="auth-password-toggle"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        aria-pressed={showConfirmPassword}
+                      >
+                        <EyeIcon open={showConfirmPassword} />
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {!signup && (
@@ -835,7 +882,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   disabled={submitting}
                 >
                   {submitting
-                    ? "WORKING..."
+                    ? "ENLISTING..."
                     : signup
                       ? "CREATE ACCOUNT"
                       : "LOG IN"}

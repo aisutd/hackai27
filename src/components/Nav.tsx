@@ -28,7 +28,7 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
   // Section anchors only resolve on the homepage; elsewhere route back to it.
   const home = usePathname() === "/";
   const { isSignedIn } = useAuth();
-  const profileHref = isSignedIn ? "/profile" : "/sign-in?mode=login&redirect_url=/profile";
+  const profileHref = isSignedIn ? "/profile" : "/login?mode=login&redirect_url=/profile";
 
   /**
    * Scroll-spy, lit nodes and spark all come from one measurement, so they can't drift:
