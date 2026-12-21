@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useProfileTitleMotion } from '../useProfileTitleMotion';
+import { useProfileUser } from '../useProfileUser';
+import { SignedInAs } from '../SignedInAs';
 const imgQrEventCheckInPass = "/assets/profile/mobile/7763a700-5312-4f0a-9d9b-e1843207f00b.png";
 const imgQrEventCheckInPass1 = "/assets/profile/mobile/df203512-b541-48d4-b46a-1a965b48ba08.png";
 const imgGroup = "/assets/profile/mobile/4ddfc605-25e2-4cb7-9111-ac740729fd49.svg";
@@ -46,15 +48,17 @@ function ProfileSubmittedResponseArea({ className }: { className?: string }) {
 }
 
 function ProfileDesign() {
+  const profile = useProfileUser();
   return (
     <div className="bg-[#0b0812] relative size-full" data-node-id="2163:4528" data-name="Profile / New landing style / Mobile">
-      <img className="space-background" src="/assets/profile/mobile/background.png" alt="" aria-hidden="true" />
+      <div className="space-background" aria-hidden="true" />
       <div className="absolute content-stretch flex flex-col gap-[28px] items-start left-[24px] overflow-clip top-[24px] w-[382px]" data-node-id="2163:4616" data-name="Profile content">
 
         <div className="content-stretch flex flex-col gap-[14px] items-start overflow-clip relative shrink-0 w-[382px]" data-node-id="2163:4620" data-name="Page introduction">
           <p className="[word-break:break-word] design-font-3 leading-[normal] not-italic relative shrink-0 text-[#f5cf1f] text-[10px] w-[382px]" data-node-id="2163:4621">
             ISSUE 01 / YOUR HACKAI IDENTITY
           </p>
+          <SignedInAs email={profile.email} />
           <div data-profile-title="cutout" role="heading" aria-level={2} aria-label="YOUR PROFILE" className="content-stretch flex gap-[4px] items-center overflow-clip py-[5px] relative shrink-0" data-node-id="2163:4622" data-name="Cutout heading / YOUR PROFILE">
             <div className="flex h-[37.494px] items-center justify-center relative shrink-0 w-[25.627px]" data-node-id="2163:4623">
               <div className="flex-none rotate-3">
@@ -245,10 +249,10 @@ function ProfileDesign() {
           </p>
           <div className="content-stretch flex flex-col gap-[22px] items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4677" data-name="Read-only fields">
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4678" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="First name" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="First name" value={profile.firstName} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4683" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Last name" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Last name" value={profile.lastName} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4688" data-name="Field row">
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Preferred name" value="Not provided" />
@@ -257,10 +261,10 @@ function ProfileDesign() {
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Phone number" value="Not provided" />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4698" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Personal email" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="Personal email" value={profile.personalEmail} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4703" data-name="Field row">
-              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD email" value="Not provided" />
+              <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD email" value={profile.utdEmail} />
             </div>
             <div className="content-stretch flex items-start overflow-clip relative shrink-0 w-[334px]" data-node-id="2163:4708" data-name="Field row">
               <ProfileReadOnlyField className="content-stretch flex flex-col gap-[5px] items-start relative shrink-0 w-[334px]" label="UTD NetID" value="Not provided" />
@@ -564,27 +568,56 @@ function ProfileDesign() {
 export default function App() {
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState(6445.44287109375);
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   useProfileTitleMotion(canvasRef);
+
   useEffect(() => {
-    const resize = () => setScale(Math.min(1, window.innerWidth / 430));
-    resize();
-    window.addEventListener('resize', resize);
-    const content = canvasRef.current?.querySelector<HTMLElement>('[data-name="Profile content"]');
+    const stage = stageRef.current;
+    const container = stage?.parentElement ?? stage;
+    const content = canvasRef.current?.querySelector<HTMLElement>(
+      '[data-name="Profile content"]',
+    );
+
     const measure = () => {
-      if (content) setHeight(content.offsetTop + content.offsetHeight + 32);
+      const width = container?.clientWidth || window.innerWidth;
+      if (width > 0) {
+        setScale(width / 430);
+      }
+      if (content) {
+        setHeight(content.offsetTop + content.offsetHeight + 32);
+      }
     };
-    const observer = new ResizeObserver(measure);
-    if (content) observer.observe(content);
+
+    const resizeObserver = new ResizeObserver(measure);
+    if (container) resizeObserver.observe(container);
+    if (content) resizeObserver.observe(content);
+    window.addEventListener("resize", measure);
     measure();
+
     return () => {
-      window.removeEventListener('resize', resize);
-      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      resizeObserver.disconnect();
     };
   }, []);
-  return <div className="profile-stage" style={{ width: 430 * scale, height: height * scale }}>
-    <div ref={canvasRef} className="profile-canvas" style={{ width: 430, height, transform: 'scale(' + scale + ')' }}>
-      <ProfileDesign />
+
+  return (
+    <div
+      ref={stageRef}
+      className="profile-stage"
+      style={{ width: 430 * scale, height: height * scale }}
+    >
+      <div
+        ref={canvasRef}
+        className="profile-canvas"
+        style={{
+          width: 430,
+          height,
+          transform: `scale(${scale})`,
+        }}
+      >
+        <ProfileDesign />
+      </div>
     </div>
-  </div>;
+  );
 }

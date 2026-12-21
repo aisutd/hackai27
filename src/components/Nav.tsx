@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import { LINKS, NAV_LINKS } from "@/data/site";
 import { ApplyLink } from "./PortalJump";
 
@@ -26,6 +27,8 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
   const updateRef = useRef<() => void>(() => {});
   // Section anchors only resolve on the homepage; elsewhere route back to it.
   const home = usePathname() === "/";
+  const { isSignedIn } = useAuth();
+  const profileHref = isSignedIn ? "/profile" : "/login?mode=login&redirect_url=/profile";
 
   /**
    * Scroll-spy, lit nodes and spark all come from one measurement, so they can't drift:
@@ -189,7 +192,7 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
             </span>
             <span className="nav-apply-label">APPLY!</span>
           </ApplyLink>
-          <Link href="/login" className="nav-profile" aria-label="Your profile" title="Your profile">
+          <Link href={profileHref} className="nav-profile" aria-label="Your profile" title="Your profile">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
