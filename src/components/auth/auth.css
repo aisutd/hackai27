@@ -118,44 +118,47 @@
 }
 
 .auth-page .auth-password-wrap {
-  position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
+  border: 1.5px solid #8d7ca8;
+  border-radius: 2px;
+  background: #fff;
 }
 
 .auth-page .auth-password-wrap > input {
-  width: 100%;
-  padding-top: 14px;
-  padding-bottom: 14px;
-  padding-left: 14px;
-  padding-right: 2.75rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 58px;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: #0b0812;
 }
 
 .auth-page .auth-password-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0.5rem;
-  z-index: 2;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 3rem;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-left: 1.5px solid #8d7ca8;
   background: transparent;
   color: #0b0812;
-  transform: translateY(-50%);
   cursor: pointer;
+}
+
+.auth-page .auth-password-toggle svg {
+  pointer-events: none;
 }
 
 .auth-page .auth-password-toggle:hover {
   background: rgba(11, 8, 18, 0.08);
 }
 
-.auth-page .auth-password-toggle:focus-visible {
-  outline: 2px solid #1f6fff;
-  outline-offset: 1px;
+.auth-page .auth-password-wrap:focus-within {
+  outline: 3px solid #1f6fff;
+  outline-offset: 2px;
 }
