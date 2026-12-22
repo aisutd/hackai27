@@ -28,6 +28,22 @@ export type AuthMode = "login" | "signup";
 
 type View = "form" | "verify-signup" | "reset-request" | "reset-code";
 
+function EyeIcon({ open }: { open: boolean }) {
+  return open ? (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+      <path d="M9.9 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a18.2 18.2 0 0 1-3.3 4.3" />
+      <path d="M6.6 6.6A18.3 18.3 0 0 0 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.5" />
+    </svg>
+  );
+}
+
 function safeRedirectTarget(raw: string | null | undefined, fallback = "/apply") {
   if (!raw) return fallback;
   try {
@@ -99,6 +115,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
 
   const passwordRef = useRef<HTMLInputElement>(null);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
   const confirmationRef = useRef<HTMLInputElement>(null);
 
   const [tilt, setTilt] = useState<{
@@ -203,22 +220,6 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
       confirmationRef.current.value !== passwordRef.current.value
         ? "Your passwords must match."
         : "",
-    );
-  }
-
-  function EyeIcon({ open }: { open: boolean }) {
-    return open ? (
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-    ) : (
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <path d="M3 3l18 18" />
-        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-        <path d="M9.9 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a18.2 18.2 0 0 1-3.3 4.3" />
-        <path d="M6.6 6.6A18.3 18.3 0 0 0 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.5" />
-      </svg>
     );
   }
   
@@ -709,11 +710,18 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                     <button
                       type="button"
                       className="auth-password-toggle"
-                      onClick={() => setShowNewPassword((prev) => !prev)}
-                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
-                      aria-pressed={showNewPassword}
+                      data-1p-ignore
+                      data-lpignore="true"
+                      onClick={() => {
+                        if (passwordRef.current) {
+                          setPassword(passwordRef.current.value);
+                        }
+                        setShowPassword((prev) => !prev);
+                      }}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
                     >
-                      <EyeIcon open={showNewPassword} />
+                      <EyeIcon open={showPassword} />
                     </button>
                   </div>
                   {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
@@ -789,37 +797,41 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                 </label>
 
                 <div className="auth-field">
-                  <label htmlFor="auth-password">Password</label>
+                  <label htmlFor="reset-new-password">New password</label>
                   <div className="auth-password-wrap">
                     <input
-                      ref={passwordRef}
-                      id="auth-password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete={signup ? "new-password" : "current-password"}
-                      placeholder={signup ? "Create a password" : "Enter your password"}
-                      minLength={signup ? 8 : undefined}
-                      aria-describedby={signup ? "password-hint" : undefined}
-                      aria-invalid={Boolean(fieldErrors.password)}
-                      value={password}
+                      ref={newPasswordRef}
+                      id="reset-new-password"
+                      name="newPassword"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Enter a new password"
+                      minLength={8}
+                      value={newPassword}
                       onChange={(e) => {
-                        setPassword(e.target.value);
+                        setNewPassword(e.target.value);
                         clearError("password");
-                        checkConfirmation();
                       }}
+                      aria-invalid={Boolean(fieldErrors.password)}
                       required
                     />
                     <button
                       type="button"
                       className="auth-password-toggle"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
+                      data-1p-ignore
+                      data-lpignore="true"
+                      onClick={() => {
+                        if (newPasswordRef.current) {
+                          setNewPassword(newPasswordRef.current.value);
+                        }
+                        setShowNewPassword((prev) => !prev);
+                      }}
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      aria-pressed={showNewPassword}
                     >
-                      <EyeIcon open={showPassword} />
+                      <EyeIcon open={showNewPassword} />
                     </button>
                   </div>
-                  {signup && <small id="password-hint">Use at least 8 characters.</small>}
                   {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
                 </div>
 
@@ -841,7 +853,15 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       <button
                         type="button"
                         className="auth-password-toggle"
-                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        data-1p-ignore
+                        data-lpignore="true"
+                        onClick={() => {
+                          if (confirmationRef.current) {
+                            confirmationRef.current.value = confirmationRef.current.value;
+                            checkConfirmation();
+                          }
+                          setShowConfirmPassword((prev) => !prev);
+                        }}
                         aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                         aria-pressed={showConfirmPassword}
                       >
