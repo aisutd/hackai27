@@ -63,7 +63,7 @@
   [data-name="Read-only text box"],
   [data-name="Profile / submitted response area"]
 ) p {
-  font-family: "Comic Sans MS", "Comic Sans", cursive;
+  font-family: "Comic Sans MS", "Comic Sans";
   font-weight: 400;
 }
 
