@@ -67,7 +67,10 @@ function toPayload(d: Application) {
       gender: d.gender,
       race: d.race,
       answersJson: {
-        links: d.links.trim(),
+        links: [d.linkedin, d.github, d.website].map(link => link.trim()).filter(Boolean).join("\n"),
+        linkedin: d.linkedin.trim(),
+        github: d.github.trim(),
+        website: d.website.trim(),
         aiExperience: d.aiExperience,
         hackathonsAttended: d.hackathonsAttended,
         spark: d.spark,
@@ -202,11 +205,12 @@ export function ApplicationBook() {
       const beginTurn = () => {
         setPositioning(false);
         recenterAfterTurn.current = spread && (to === 0 || to === DONE);
-        setTurn({ from: currentPage, to, dir: to > currentPage ? "next" : "prev", quick: returning });
+        const quick = returning && currentPage !== 1;
+        setTurn({ from: currentPage, to, dir: to > currentPage ? "next" : "prev", quick });
         setPage(to);
         if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
         // animationend is the normal exit; this covers a tab hidden mid-turn.
-        turnTimer.current = window.setTimeout(finishTurn, (returning ? 180 : TURN_MS) + 200);
+        turnTimer.current = window.setTimeout(finishTurn, (quick ? 180 : TURN_MS) + 200);
       };
       if (spread && currentPage === 0) {
         setCoverPose("right");

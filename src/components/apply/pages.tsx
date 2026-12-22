@@ -295,14 +295,12 @@ export function IdentityPage({ nav }: { nav: Nav }) {
             required
           />
           <Choices name="year" label="Academic year" options={YEARS} cols={2} flow="column" required />
-          <TextField
-            name="links"
-            type="url"
-            label="Links"
-            optional
-            hint="GitHub, LinkedIn, a personal website, or similar."
-            placeholder="https://github.com/your-handle"
-          />
+          <fieldset className="ap-link-fields">
+            <legend className="ap-label">Links <em>(optional)</em></legend>
+            <TextField name="linkedin" type="url" label="LinkedIn" placeholder="https://linkedin.com/in/you" />
+            <TextField name="github" type="url" label="GitHub" placeholder="https://github.com/you" />
+            <TextField name="website" type="url" label="Website" placeholder="https://your-site.com" />
+          </fieldset>
           <TextField
             name="discordTag"
             label="Discord username"
