@@ -1,0 +1,203 @@
+// Database logic behind the routes in src/api/applications.
+import { db } from "../../prisma/db";
+import { ApiError, findUser, requireUser } from "./auth";
+import { parseApplicationInput, validateSubmission, type ApplicationInput } from "./application-validation";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Hackathon = NonNullable<Awaited<ReturnType<typeof getHackathon>>>;
+type ApplicationRow = NonNullable<Awaited<ReturnType<typeof db.orm.public.HackerApplication.first>>>;
+type UserRow = NonNullable<Awaited<ReturnType<typeof findUser>>>;
+
+async function getHackathon() {
+  const slug = process.env.HACKATHON_SLUG ?? "hackai-2027";
+  const hackathon = await db.orm.public.Hackathon.where({ slug }).first();
+  if (!hackathon) {
+    throw new ApiError(503, "HACKATHON_NOT_CONFIGURED", `No Hackathon row with slug "${slug}".`);
+  }
+  return hackathon;
+}
+
+/** Which wave a submission at `now` falls in. Throws if applications aren't open. */
+function currentWave(h: Hackathon, now: Date) {
+  if (now < h.applicationOpenAt) {
+    throw new ApiError(403, "APPLICATIONS_NOT_OPEN", "Applications aren't open yet.");
+  }
+  if (h.priorityDeadline && now <= h.priorityDeadline) return "PRIORITY" as const;
+  if (now <= h.applicationCloseAt) return "NORMAL" as const;
+  if (h.lateDeadline && now <= h.lateDeadline) return "LATE" as const;
+  throw new ApiError(403, "APPLICATIONS_CLOSED", "Applications have closed.");
+}
+
+/**
+ * Gets or creates this user's application and locks the row until the transaction ends,
+ * so an autosave and a submit (or two autosaves) can't interleave.
+ */
+async function lockDraft(tx: Tx, hackathonId: string, userId: string) {
+  const row = await tx.orm.public.HackerApplication.upsert({
+    create: { hackathonId, userId },
+    update: {},
+    conflictOn: { hackathonId, userId },
+  });
+  if (row.status !== "DRAFT") {
+    throw new ApiError(409, "ALREADY_SUBMITTED", "This application has already been submitted.");
+  }
+  return row;
+}
+
+async function assertOwnsResume(tx: Tx, input: ApplicationInput, userId: string) {
+  if (!input.resumeFileId) return;
+  const file = await tx.orm.public.File.where({ id: input.resumeFileId, uploadedById: userId }).first();
+  if (!file) {
+    throw new ApiError(400, "INVALID_FIELDS", "Some fields are invalid.", { resumeFileId: "Resume file not found." });
+  }
+}
+
+/** What the applicant is allowed to see about their own application. */
+function serialize(user: UserRow, app: ApplicationRow) {
+  return {
+    user: {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      utdEmail: user.utdEmail,
+      utdNetId: user.utdNetId,
+      discordTag: user.discordTag,
+    },
+    application: {
+      id: app.id,
+      status: app.status,
+      submissionWave: app.submissionWave,
+      qrToken: app.status === "DRAFT" ? null : app.qrToken,
+      school: app.school,
+      major: app.major,
+      year: app.year,
+      graduationYear: app.graduationYear,
+      levelOfStudy: app.levelOfStudy,
+      lookingForJobs: app.lookingForJobs,
+      githubUrl: app.githubUrl,
+      linkedinUrl: app.linkedinUrl,
+      portfolioUrl: app.portfolioUrl,
+      resumeFileId: app.resumeFileId,
+      isOver18: app.isOver18,
+      agreedToTerms: app.agreedToTerms,
+      shirtSize: app.shirtSize,
+      dietaryRestrictions: app.dietaryRestrictions,
+      dietaryNotes: app.dietaryNotes,
+      emergencyContactName: app.emergencyContactName,
+      emergencyContactPhone: app.emergencyContactPhone,
+      gender: app.gender,
+      race: app.race,
+      answersJson: app.answersJson,
+      mealGroup: app.mealGroup,
+      submittedAt: app.submittedAt,
+      confirmedAt: app.confirmedAt,
+      updatedAt: app.updatedAt,
+    },
+  };
+}
+
+export async function saveDraft(body: unknown) {
+  const { id: userId } = await requireUser();
+  const input = parseApplicationInput(body);
+  const hackathon = await getHackathon();
+  currentWave(hackathon, new Date());
+
+  return db.transaction(async (tx) => {
+    let app: ApplicationRow | null = await lockDraft(tx, hackathon.id, userId);
+    await assertOwnsResume(tx, input.application, userId);
+
+    if (Object.keys(input.application).length) {
+      app = await tx.orm.public.HackerApplication.where({ id: app.id }).update(input.application);
+    }
+    const users = tx.orm.public.User.where({ id: userId });
+    const user = Object.keys(input.user).length ? await users.update(input.user) : await users.first();
+    if (!app || !user) throw new Error("Draft disappeared during save");
+
+    return serialize(user, app);
+  });
+}
+
+export async function submitApplication(body: unknown) {
+  const { id: userId } = await requireUser();
+  const input = parseApplicationInput(body);
+  const hackathon = await getHackathon();
+  const now = new Date();
+  const submissionWave = currentWave(hackathon, now);
+
+  return db.transaction(async (tx) => {
+    const draft = await lockDraft(tx, hackathon.id, userId);
+    await assertOwnsResume(tx, input.application, userId);
+
+    const savedUser = await tx.orm.public.User.where({ id: userId }).first();
+    if (!savedUser) throw new Error("User disappeared during submit");
+
+    // Validate what will actually be stored: the saved draft with this request's fields on top.
+    const merged = { ...draft, ...input.application };
+    validateSubmission(
+      { ...savedUser, ...input.user },
+      {
+        ...merged,
+        shirtSize: merged.shirtSize as ApplicationInput["shirtSize"],
+        dietaryRestrictions: [...merged.dietaryRestrictions],
+      },
+      merged.answersJson,
+    );
+
+    const app = await tx.orm.public.HackerApplication.where({ id: draft.id }).update({
+      ...input.application,
+      status: "SUBMITTED",
+      submissionWave,
+      submittedAt: now,
+    });
+    const user = Object.keys(input.user).length
+      ? await tx.orm.public.User.where({ id: userId }).update(input.user)
+      : savedUser;
+    if (!app || !user) throw new Error("Application disappeared during submit");
+
+    return serialize(user, app);
+  });
+}
+
+export async function getMyApplication() {
+  const user = await findUser();
+  if (!user) return { user: null, application: null };
+
+  const hackathon = await getHackathon();
+  const app = await db.orm.public.HackerApplication.where({ hackathonId: hackathon.id, userId: user.id }).first();
+  return app ? serialize(user, app) : { user: null, application: null };
+}
+
+export async function respondToAcceptance(body: unknown) {
+  const user = await findUser();
+  const response = typeof body === "object" && body !== null ? (body as { status?: unknown }).status : undefined;
+  if (response !== "CONFIRMED" && response !== "DECLINED") {
+    throw new ApiError(400, "BAD_REQUEST", "`status` must be CONFIRMED or DECLINED.");
+  }
+
+  const hackathon = await getHackathon();
+  const mine = user
+    ? await db.orm.public.HackerApplication.where({ hackathonId: hackathon.id, userId: user.id }).first()
+    : null;
+  if (!user || !mine) throw new ApiError(404, "NOT_FOUND", "You don't have an application.");
+
+  // Retrying the same answer is fine.
+  if (mine.status === response) return serialize(user, mine);
+
+  if (mine.status !== "ACCEPTED") {
+    throw new ApiError(409, "INVALID_STATUS", `Can't RSVP while the application is ${mine.status}.`);
+  }
+  const now = new Date();
+  if (hackathon.rsvpDeadline && now > hackathon.rsvpDeadline) {
+    throw new ApiError(403, "RSVP_CLOSED", "The RSVP deadline has passed.");
+  }
+
+  // The status filter makes this atomic: if it changed since we read it, no row matches.
+  const updated = await db.orm.public.HackerApplication.where({ id: mine.id, status: "ACCEPTED" }).update({
+    status: response,
+    confirmedAt: response === "CONFIRMED" ? now : null,
+  });
+  if (!updated) throw new ApiError(409, "INVALID_STATUS", "Your application status just changed. Refresh and try again.");
+
+  return serialize(user, updated);
+}

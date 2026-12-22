@@ -713,15 +713,15 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       data-1p-ignore
                       data-lpignore="true"
                       onClick={() => {
-                        if (passwordRef.current) {
-                          setPassword(passwordRef.current.value);
+                        if (newPasswordRef.current) {
+                          setNewPassword(newPasswordRef.current.value);
                         }
-                        setShowPassword((prev) => !prev);
+                        setShowNewPassword((prev) => !prev);
                       }}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      aria-pressed={showNewPassword}
                     >
-                      <EyeIcon open={showPassword} />
+                      <EyeIcon open={showNewPassword} />
                     </button>
                   </div>
                   {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
@@ -796,21 +796,28 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   )}
                 </label>
 
-                <div className="auth-field">
-                  <label htmlFor="reset-new-password">New password</label>
+<div className="auth-field">
+                  <label htmlFor="auth-password">
+                    {signup ? "Password" : "Password"}
+                  </label>
                   <div className="auth-password-wrap">
                     <input
-                      ref={newPasswordRef}
-                      id="reset-new-password"
-                      name="newPassword"
-                      type={showNewPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      placeholder="Enter a new password"
+                      ref={passwordRef}
+                      id="auth-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={signup ? "new-password" : "current-password"}
+                      placeholder={
+                        signup ? "Create a password" : "Enter your password"
+                      }
                       minLength={8}
-                      value={newPassword}
+                      value={password}
                       onChange={(e) => {
-                        setNewPassword(e.target.value);
+                        setPassword(e.target.value);
                         clearError("password");
+                        if (signup) {
+                          checkConfirmation();
+                        }
                       }}
                       aria-invalid={Boolean(fieldErrors.password)}
                       required
@@ -821,18 +828,20 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       data-1p-ignore
                       data-lpignore="true"
                       onClick={() => {
-                        if (newPasswordRef.current) {
-                          setNewPassword(newPasswordRef.current.value);
+                        if (passwordRef.current) {
+                          setPassword(passwordRef.current.value);
                         }
-                        setShowNewPassword((prev) => !prev);
+                        setShowPassword((prev) => !prev);
                       }}
-                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
-                      aria-pressed={showNewPassword}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
                     >
-                      <EyeIcon open={showNewPassword} />
+                      <EyeIcon open={showPassword} />
                     </button>
                   </div>
-                  {fieldErrors.password && <small role="alert">{fieldErrors.password}</small>}
+                  {fieldErrors.password && (
+                    <small role="alert">{fieldErrors.password}</small>
+                  )}
                 </div>
 
                 {signup && (
@@ -857,12 +866,15 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                         data-lpignore="true"
                         onClick={() => {
                           if (confirmationRef.current) {
-                            confirmationRef.current.value = confirmationRef.current.value;
                             checkConfirmation();
                           }
                           setShowConfirmPassword((prev) => !prev);
                         }}
-                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
                         aria-pressed={showConfirmPassword}
                       >
                         <EyeIcon open={showConfirmPassword} />

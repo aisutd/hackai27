@@ -141,7 +141,7 @@
 .ap-submit-dialog { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100vw - 32px)); max-height: calc(100svh - 32px); overflow: auto; padding: 28px; border: 3px solid var(--ink); box-shadow: 7px 8px var(--rift); background: #fdf3d4; color: var(--ink); }
 .ap-submit-dialog::backdrop { background: #0b0812b8; }
 .ap-submit-dialog h2 { margin: 0 0 16px; font-size: 36px; line-height: 1; }
-.ap-submit-dialog p { margin: 0; font: 16px/1.5 "Comic Sans MS", "Comic Sans", cursive; }
+.ap-submit-dialog p { margin: 0; font: 16px/1.5 "Comic Sans MS", "Comic Sans"; }
 .ap-confirm-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
 .ap-confirm-actions .ap-btn { font-size: 19px; }
 /* Single-page readers use the same hinge, lift and lighting as the spread. */

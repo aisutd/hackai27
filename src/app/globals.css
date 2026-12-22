@@ -42,9 +42,9 @@
   --ff-anton: var(--font-anton), Impact, sans-serif;
   --ff-archivo: var(--font-archivo), "Arial Black", sans-serif;
   --ff-doodle: var(--font-doodle), var(--font-londrina), sans-serif;
-  --ff-hand: var(--font-hand), cursive;
+  --ff-hand: var(--font-hand);
   --ff-comic: var(--font-comic), "Comic Sans MS", sans-serif;
-  --ff-marker: var(--font-marker), cursive;
+  --ff-marker: var(--font-marker);
   --ff-mono: var(--font-mono), monospace;
 
   --pad-y: clamp(88px, 9vw, 176px);
