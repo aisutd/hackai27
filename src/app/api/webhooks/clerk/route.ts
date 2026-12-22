@@ -1,7 +1,7 @@
 import { Webhook } from "svix";
 import { headers } from "next/headers";
 import type { WebhookEvent } from "@clerk/nextjs/server";
-import { db } from "../../../../prisma/db";
+import { db } from "../../../../../prisma/db";
 
 function getPrimaryEmail(data: {
   email_addresses?: Array<{ id: string; email_address: string }>;
@@ -43,7 +43,8 @@ export async function POST(req: Request) {
     const evt = JSON.parse(body) as WebhookEvent;
 
   if (evt.type === "user.created" || evt.type === "user.updated") {
-    const email = getPrimaryEmail(evt.data).trim().toLowerCase();
+    const rawEmail = getPrimaryEmail(evt.data);
+    const email = rawEmail?.trim().toLowerCase() ?? "";
     if (!email) {
       return new Response("User has no email address", { status: 400 });
     }
