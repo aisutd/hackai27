@@ -21,7 +21,9 @@ export type Application = {
   school: string;
   major: string;
   year: string;
-  links: string;
+  linkedin: string;
+  github: string;
+  website: string;
   discordTag: string;
   race: string;
   gender: string;
@@ -53,7 +55,9 @@ export const EMPTY_APPLICATION: Application = {
   school: "",
   major: "",
   year: "",
-  links: "",
+  linkedin: "",
+  github: "",
+  website: "",
   discordTag: "",
   race: "",
   gender: "",

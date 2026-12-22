@@ -539,6 +539,15 @@
   font-size: 13px;
 }
 
+.ap-link-fields { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 4px; align-content: start; }
+.ap-link-fields > legend { margin-bottom: 4px; }
+.ap-link-fields > .ap-field { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 6px; }
+.ap-link-fields > .ap-field > .ap-label { font-size: 13px; }
+.ap-link-fields .ap-input { min-width: 0; padding: 4px 7px; font-size: 14px; }
+.ap-book--spread .ap-link-fields > .ap-field { grid-template-columns: 72px minmax(0, 1fr); gap: 6px; }
+.ap-book--spread .ap-link-fields > .ap-field > .ap-label { font-size: 13px; }
+.ap-book--spread .ap-link-fields .ap-input { padding: 3px 6px; font-size: 14px; }
+
 /* Page 2 workbench scene spans both columns. */
 .ap-bench {
   position: relative;
