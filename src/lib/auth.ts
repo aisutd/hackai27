@@ -69,6 +69,7 @@ export async function syncClerkUserToDb(clerkId: string) {
 /** The signed-in user's User row, created on first use. */
 export async function requireUser() {
   const clerkId = await requireClerkId();
+  
   return (await db.orm.public.User.where({ clerkId }).first()) ?? syncClerkUserToDb(clerkId);
 }
 
@@ -76,4 +77,14 @@ export async function requireUser() {
 export async function findUser() {
   const clerkId = await requireClerkId();
   return db.orm.public.User.where({ clerkId }).first();
+}
+
+export type UserRole = "HACKER" | "VOLUNTEER" | "ORGANIZER" | "ADMIN";
+
+export async function requireRole(allowed: ReadonlyArray<UserRole>) {
+  const user = await requireUser();
+  if (!allowed.includes(user.role)) {
+    throw new ApiError(403, "FORBIDDEN", "You do not have permission for this action.");
+  }
+  return user;
 }
