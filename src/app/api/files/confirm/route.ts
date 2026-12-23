@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { db } from "../../../../../prisma/db";
-import { deleteObjectFromR2 } from "@/lib/r2";
-import { headObjectInR2 } from "@/lib/r2";
+import { deleteObjectFromR2, headObjectInR2 } from "@/lib/r2";
 import {
   ALLOWED_RESUME_MIME_TYPES,
   EDITABLE_APP_STATUSES,
@@ -11,16 +10,13 @@ import {
 } from "@/lib/resume";
 
 const ConfirmUploadSchema = z.object({
+  applicationId: z.string().min(1),
   storageKey: z.string().min(1).max(512),
   fileName: z.string().min(1).max(255),
   mimeType: z.string().min(1).max(120),
 });
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
-
-export async function POST(req: NextRequest, { params }: RouteContext) {
+export async function POST(req: NextRequest) {
   const { userId: clerkId } = await auth();
   if (!clerkId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,14 +31,13 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     );
   }
 
-  const user = await db.orm.public.User
-    .where({ clerkId })
-    .first();
+  const { applicationId, storageKey, fileName, mimeType } = parsed.data;
+
+  const user = await db.orm.public.User.where({ clerkId }).first();
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  const { id: applicationId } = await params;
   const application = await db.orm.public.HackerApplication
     .where({ id: applicationId })
     .first();
@@ -61,11 +56,11 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   }
 
   const expectedPrefix = `resumes/${application.hackathonId}/${application.id}/${user.id}/`;
-  if (!parsed.data.storageKey.startsWith(expectedPrefix)) {
+  if (!storageKey.startsWith(expectedPrefix)) {
     return NextResponse.json({ error: "Invalid storage key" }, { status: 400 });
   }
 
-  const head = await headObjectInR2(parsed.data.storageKey);
+  const head = await headObjectInR2(storageKey);
   const actualSize = head?.ContentLength ?? 0;
   if (!head || actualSize <= 0) {
     return NextResponse.json(
@@ -74,15 +69,15 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     );
   }
   if (actualSize > RESUME_MAX_BYTES) {
-    await deleteObjectFromR2(parsed.data.storageKey);
+    await deleteObjectFromR2(storageKey);
     return NextResponse.json(
       { error: "Uploaded file exceeds maximum allowed size" },
       { status: 400 }
     );
   }
 
-  const resolvedMime = ALLOWED_RESUME_MIME_TYPES.has(parsed.data.mimeType)
-    ? parsed.data.mimeType
+  const resolvedMime = ALLOWED_RESUME_MIME_TYPES.has(mimeType)
+    ? mimeType
     : head.ContentType && ALLOWED_RESUME_MIME_TYPES.has(head.ContentType)
       ? head.ContentType
       : "application/pdf";
@@ -92,10 +87,10 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const createdFile = await db.transaction(async (tx) => {
     const fileRecord = await tx.orm.public.File.create({
       uploadedById: user.id,
-      fileName: parsed.data.fileName,
+      fileName,
       mimeType: resolvedMime,
       fileSize: actualSize,
-      storageKey: parsed.data.storageKey,
+      storageKey,
     });
 
     await tx.orm.public.HackerApplication

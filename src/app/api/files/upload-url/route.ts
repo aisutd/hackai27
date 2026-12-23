@@ -12,16 +12,13 @@ import {
 } from "@/lib/resume";
 
 const RequestUploadSchema = z.object({
+  applicationId: z.string().min(1),
   fileName: z.string().min(1).max(255),
   mimeType: z.string().min(1).max(120),
   fileSize: z.number().int().positive().max(RESUME_MAX_BYTES),
 });
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
-
-export async function POST(req: NextRequest, { params }: RouteContext) {
+export async function POST(req: NextRequest) {
   const { userId: clerkId } = await auth();
   if (!clerkId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -36,7 +33,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     );
   }
 
-  const { fileName, mimeType, fileSize } = parsed.data;
+  const { applicationId, fileName, mimeType } = parsed.data;
   if (!ALLOWED_RESUME_MIME_TYPES.has(mimeType)) {
     return NextResponse.json(
       { error: "Unsupported file type. Upload a PDF, DOC, or DOCX." },
@@ -44,14 +41,11 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     );
   }
 
-  const user = await db.orm.public.User
-    .where({ clerkId })
-    .first();
+  const user = await db.orm.public.User.where({ clerkId }).first();
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  const { id: applicationId } = await params;
   const application = await db.orm.public.HackerApplication
     .where({ id: applicationId })
     .first();

@@ -4,24 +4,25 @@ import { db } from "../../../../../prisma/db";
 import { deleteObjectFromR2 } from "@/lib/r2";
 import { EDITABLE_APP_STATUSES } from "@/lib/resume";
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
-
-export async function DELETE(_req: NextRequest, { params }: RouteContext) {
+export async function DELETE(req: NextRequest) {
   const { userId: clerkId } = await auth();
   if (!clerkId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const user = await db.orm.public.User
-    .where({ clerkId })
-    .first();
+  const applicationId = req.nextUrl.searchParams.get("applicationId");
+  if (!applicationId) {
+    return NextResponse.json(
+      { error: "Missing applicationId query parameter" },
+      { status: 400 }
+    );
+  }
+
+  const user = await db.orm.public.User.where({ clerkId }).first();
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  const { id: applicationId } = await params;
   const application = await db.orm.public.HackerApplication
     .where({ id: applicationId })
     .first();
