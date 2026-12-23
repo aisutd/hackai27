@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'22e3ba45c861186bab69588e20384e094fcf5c91c3e3f3b283b1106936f91b63'>;
+  StorageHashBase<'f9a888308efa19cd72c728cd5427c085480c6a7d60784558de3616a95bd7246e'>;
 export type ExecutionHash =
   ExecutionHashBase<'802d9142f7b9d9d200a6d879ab33d98b8f8b511a6f4fb2375d327c8e8f1d4dc0'>;
 export type ProfileHash =
@@ -665,11 +665,13 @@ export namespace Models {
     lookingForJobs: FieldOutputTypes['public']['HackerApplication']['lookingForJobs'];
     major: FieldOutputTypes['public']['HackerApplication']['major'];
     mealGroup: FieldOutputTypes['public']['HackerApplication']['mealGroup'];
+    pictureRelease: FieldOutputTypes['public']['HackerApplication']['pictureRelease'];
     portfolioUrl: FieldOutputTypes['public']['HackerApplication']['portfolioUrl'];
     qrToken: FieldOutputTypes['public']['HackerApplication']['qrToken'];
     race: FieldOutputTypes['public']['HackerApplication']['race'];
     resumeFileId: FieldOutputTypes['public']['HackerApplication']['resumeFileId'];
     school: FieldOutputTypes['public']['HackerApplication']['school'];
+    shareResumeWithSponsors: FieldOutputTypes['public']['HackerApplication']['shareResumeWithSponsors'];
     shirtSize: FieldOutputTypes['public']['HackerApplication']['shirtSize'];
     status: FieldOutputTypes['public']['HackerApplication']['status'];
     submissionWave: FieldOutputTypes['public']['HackerApplication']['submissionWave'];
@@ -1636,6 +1638,16 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly pictureRelease: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly portfolioUrl: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1670,6 +1682,16 @@ type ContractBase = Omit<
                       'pg/text@1',
                       'The University of Texas at Dallas'
                     >;
+                  };
+                  readonly many: false;
+                };
+                readonly shareResumeWithSponsors: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                   readonly many: false;
                 };
@@ -3511,6 +3533,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly pictureRelease: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly portfolioUrl: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3530,6 +3556,10 @@ type ContractBase = Omit<
               readonly school: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly shareResumeWithSponsors: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly shirtSize: {
                 readonly nullable: true;
@@ -3692,11 +3722,13 @@ type ContractBase = Omit<
                 readonly lookingForJobs: { readonly column: 'lookingForJobs' };
                 readonly major: { readonly column: 'major' };
                 readonly mealGroup: { readonly column: 'mealGroup' };
+                readonly pictureRelease: { readonly column: 'pictureRelease' };
                 readonly portfolioUrl: { readonly column: 'portfolioUrl' };
                 readonly qrToken: { readonly column: 'qrToken' };
                 readonly race: { readonly column: 'race' };
                 readonly resumeFileId: { readonly column: 'resumeFileId' };
                 readonly school: { readonly column: 'school' };
+                readonly shareResumeWithSponsors: { readonly column: 'shareResumeWithSponsors' };
                 readonly shirtSize: { readonly column: 'shirtSize' };
                 readonly status: { readonly column: 'status' };
                 readonly submissionWave: { readonly column: 'submissionWave' };
