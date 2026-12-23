@@ -213,6 +213,8 @@ model HackerApplication {
   // Compliance & Event Logistics (Nullable during DRAFT; validated on SUBMITTED)
   isOver18              Boolean              @default(false)
   agreedToTerms         Boolean              @default(false)
+  shareResumeWithSponsors Boolean            @default(false)
+  pictureRelease        Boolean              @default(false)
   shirtSize             ShirtSize?
   dietaryRestrictions   String[]             @default([])
   dietaryNotes          String?
