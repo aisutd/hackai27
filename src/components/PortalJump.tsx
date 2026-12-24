@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -14,11 +15,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Art } from "./Art";
 import { WARP_SFX } from "@/data/site";
 
-/** Portal opens, words get pulled in, camera dives; the cover is closed by the end. */
 const IN_MS = 1800;
-/** Iris opening onto the new page. */
 const OUT_MS = 850;
-/** If the new page never reports in, open anyway. */
 const HOLD_MAX_MS = 6000;
 const WARP_ART = ["/portals/rb/Portal2.svg"];
 const SFX_COLORS = ["#f5cf1f", "#ff6b72", "#6fa8ff", "#fff", "#c4b0ff"];
@@ -32,13 +30,6 @@ export function usePortalJump() {
   return useContext(JumpContext);
 }
 
-/**
- * Apply "portal jump". Lives in the root layout so the overlay survives the route change:
- * in   — a portal opens, SFX words punch in around it and spiral into it, then we dive in;
- * hold — the screen stays portal-coloured while the next page loads;
- * out  — once the new page is on screen, an iris opens from the centre to reveal it.
- * Esc cancels during "in". Reduced motion navigates immediately.
- */
 export function PortalJumpProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [jump, setJump] = useState<Jump | null>(null);
@@ -67,8 +58,17 @@ export function PortalJumpProvider({ children }: { children: ReactNode }) {
         return;
       }
       clearTimers();
-      const path = internal ? new URL(href, window.location.href).pathname : "";
-      if (internal) router.prefetch(href);
+
+      let path = "";
+      if (internal) {
+        try {
+          path = new URL(href, window.location.origin).pathname;
+        } catch {
+          path = href.split("?")[0] ?? "";
+        }
+        router.prefetch(href);
+      }
+
       setJump({ href, path, phase: "in" });
       later(() => {
         setJump((j) => (j ? { ...j, phase: "hold" } : j));
@@ -95,9 +95,8 @@ export function PortalJumpProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [jump?.phase]);
 
-  useEffect(() => clearTimers, []);
+  useEffect(() => () => clearTimers(), []);
 
-  // Warm the jump's art once the page has settled, so the portals are drawn from the first frame.
   useEffect(() => {
     const t = window.setTimeout(() => {
       for (const src of WARP_ART) new Image().src = src;
@@ -109,12 +108,15 @@ export function PortalJumpProvider({ children }: { children: ReactNode }) {
     <JumpContext.Provider value={start}>
       {children}
       {jump && <Warp phase={jump.phase} />}
-      {jump?.phase === "hold" && jump.path && <ArrivalWatch path={jump.path} onArrive={open} />}
+      {jump?.phase === "hold" && jump.path && (
+        <Suspense fallback={null}>
+          <ArrivalWatch path={jump.path} onArrive={open} />
+        </Suspense>
+      )}
     </JumpContext.Provider>
   );
 }
 
-/** Reports once the router has landed on `path` (and the new page has had a frame to paint). */
 function ArrivalWatch({ path, onArrive }: { path: string; onArrive: () => void }) {
   const pathname = usePathname();
   useEffect(() => {
@@ -166,7 +168,6 @@ function Warp({ phase }: { phase: Phase }) {
   );
 }
 
-/** Any Apply CTA. Plain link without JS; plays the portal jump with it. */
 export function ApplyLink({
   href,
   className,
@@ -178,7 +179,6 @@ export function ApplyLink({
   className?: string;
   children: ReactNode;
   ariaLabel?: string;
-  /** Called with true on pointer enter / focus and false on leave / blur. */
   onHover?: (on: boolean) => void;
 }) {
   const jump = usePortalJump();
