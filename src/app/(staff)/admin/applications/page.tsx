@@ -15,6 +15,7 @@ import { ApplicationsHeader } from "@/components/admin/ApplicationsHeader";
 import { ApplicationsFiltersBar } from "@/components/admin/ApplicationsFilters";
 import { ApplicationsTable } from "@/components/admin/ApplicationsTable";
 import { ApplicationDrawer } from "@/components/admin/ApplicationDrawer";
+import { ExportApplicationsModal } from "@/components/admin/ExportApplicationsModal";
 
 const DEFAULT_FILTERS: ApplicationsFilters = {
   hackathonId: "",
@@ -34,6 +35,7 @@ export default function AdminApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const load = useCallback(async (activeFilters: ApplicationsFilters) => {
     setLoading(true);
@@ -120,6 +122,14 @@ export default function AdminApplicationsPage() {
           filters={filters}
           onChange={(next) => setFilters((prev) => ({ ...prev, ...next }))}
           onReset={() => setFilters(DEFAULT_FILTERS)}
+          onExport={() => setExportOpen(true)}
+        />
+        
+        <ExportApplicationsModal
+          open={exportOpen}
+          filters={filters}
+          onClose={() => setExportOpen(false)}
+          onExported={(msg) => showToast(msg)}
         />
 
         <ApplicationsTable

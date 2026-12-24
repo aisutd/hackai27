@@ -24,12 +24,14 @@ interface ApplicationsFiltersProps {
   filters: ApplicationsFilters;
   onChange: (next: Partial<ApplicationsFilters>) => void;
   onReset: () => void;
+  onExport?: () => void;
 }
 
 export function ApplicationsFiltersBar({
   filters,
   onChange,
   onReset,
+  onExport
 }: ApplicationsFiltersProps) {
   return (
     <section
@@ -141,6 +143,15 @@ export function ApplicationsFiltersBar({
               ))}
             </select>
           </label>
+          {onExport && (
+    <button
+      type="button"
+      onClick={onExport}
+      className="btn btn--pow !px-4 !py-2 !text-xs"
+    >
+      EXPORT CSV
+    </button>
+  )}
           <button
             type="button"
             onClick={onReset}
