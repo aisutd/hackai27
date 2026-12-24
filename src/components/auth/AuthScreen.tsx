@@ -46,31 +46,32 @@ function EyeIcon({ open }: { open: boolean }) {
 
 function safeRedirectTarget(raw: string | null | undefined, fallback = "/apply") {
   if (!raw) return fallback;
-  try {
-    const decoded = decodeURIComponent(raw);
-    return decoded.startsWith("/") && !decoded.startsWith("//")
-      ? decoded
-      : fallback;
-  } catch {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
     return fallback;
   }
+  return trimmed;
 }
 
-// Clerk mounts its CAPTCHA into the first #clerk-captcha element in the DOM.
+function buildAuthHref(
+  path: "/login" | "/signup",
+  targetRedirect: string,
+  email?: string,
+) {
+  const params = new URLSearchParams();
+  if (targetRedirect && targetRedirect !== "/apply") {
+    params.set("redirect_url", targetRedirect);
+  }
+  const trimmedEmail = email?.trim();
+  if (trimmedEmail) {
+    params.set("email", trimmedEmail);
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 function CaptchaSlot() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setVisible(el.getClientRects().length > 0);
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  return <div ref={ref} id={visible ? "clerk-captcha" : undefined} />;
+  return <div id="clerk-captcha" />;
 }
 
 interface AuthScreenProps {
@@ -94,7 +95,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
         : propSignup;
 
   const targetRedirect = safeRedirectTarget(
-    redirectUrl || searchParams.get("redirect_url"),
+    redirectUrl ?? searchParams.get("redirect_url"),
     "/apply",
   );
 
@@ -104,6 +105,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   );
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -117,6 +119,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   const passwordRef = useRef<HTMLInputElement>(null);
   const newPasswordRef = useRef<HTMLInputElement>(null);
   const confirmationRef = useRef<HTMLInputElement>(null);
+  const didMountRef = useRef(false);
 
   const [tilt, setTilt] = useState<{
     button: number;
@@ -127,15 +130,23 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   const [headingGlitch, setHeadingGlitch] = useState(false);
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     setSignup(propSignup);
-    setView("form");
+    setView(urlMode === "reset" ? "reset-request" : "form");
+    setConfirmPassword("");
     setFieldErrors({});
     setMessage("");
-  }, [propSignup]);
+  }, [propSignup, urlMode]);
+
+  const loginHref = buildAuthHref("/login", targetRedirect, email);
+  const signupHref = buildAuthHref("/signup", targetRedirect, email);
 
   useEffect(() => {
-    router.prefetch(signup ? "/login" : "/signup");
-  }, [router, signup]);
+    router.prefetch(signup ? loginHref : signupHref);
+  }, [router, signup, loginHref, signupHref]);
 
   useEffect(() => {
     if (!MOTION || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -214,15 +225,13 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
       return next;
     });
 
-  function checkConfirmation() {
-    if (!confirmationRef.current || !passwordRef.current) return;
+  function syncConfirmationValidity(nextPassword: string, nextConfirm: string) {
+    if (!confirmationRef.current) return;
     confirmationRef.current.setCustomValidity(
-      confirmationRef.current.value !== passwordRef.current.value
-        ? "Your passwords must match."
-        : "",
+      nextConfirm !== nextPassword ? "Your passwords must match." : "",
     );
   }
-  
+
   const clearResetState = () => {
     setCode("");
     setNewPassword("");
@@ -239,6 +248,13 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   const handleSignUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!signUp) return;
+
+    if (password !== confirmPassword) {
+      syncConfirmationValidity(password, confirmPassword);
+      confirmationRef.current?.reportValidity();
+      return;
+    }
+
     setSubmitting(true);
     setFieldErrors({});
     setMessage("");
@@ -438,6 +454,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     setView("form");
     setSignup(false);
     await signIn?.reset();
+    router.replace(loginHref);
   };
 
   const backToSignUp = async () => {
@@ -445,6 +462,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     setView("form");
     setSignup(true);
     await signUp?.reset();
+    router.replace(signupHref);
   };
 
   const formError = fieldErrors.form;
@@ -516,7 +534,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
 
           <nav className="auth-tabs" aria-label="Account access">
             <Link
-              href="/login"
+              href={loginHref}
               {...buttonMotion(0)}
               className={!signup && view === "form" ? "is-selected" : ""}
               aria-current={!signup && view === "form" ? "page" : undefined}
@@ -524,7 +542,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
               LOG IN
             </Link>
             <Link
-              href="/signup"
+              href={signupHref}
               {...buttonMotion(1)}
               className={signup && view === "form" ? "is-selected" : ""}
               aria-current={signup && view === "form" ? "page" : undefined}
@@ -693,6 +711,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   <label htmlFor="reset-new-password">New password</label>
                   <div className="auth-password-wrap">
                     <input
+                      ref={newPasswordRef}
                       id="reset-new-password"
                       name="newPassword"
                       type={showNewPassword ? "text" : "password"}
@@ -712,12 +731,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       className="auth-password-toggle"
                       data-1p-ignore
                       data-lpignore="true"
-                      onClick={() => {
-                        if (newPasswordRef.current) {
-                          setNewPassword(newPasswordRef.current.value);
-                        }
-                        setShowNewPassword((prev) => !prev);
-                      }}
+                      onClick={() => setShowNewPassword((prev) => !prev)}
                       aria-label={showNewPassword ? "Hide new password" : "Show new password"}
                       aria-pressed={showNewPassword}
                     >
@@ -796,10 +810,8 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   )}
                 </label>
 
-<div className="auth-field">
-                  <label htmlFor="auth-password">
-                    {signup ? "Password" : "Password"}
-                  </label>
+                <div className="auth-field">
+                  <label htmlFor="auth-password">Password</label>
                   <div className="auth-password-wrap">
                     <input
                       ref={passwordRef}
@@ -813,10 +825,11 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       minLength={8}
                       value={password}
                       onChange={(e) => {
-                        setPassword(e.target.value);
+                        const next = e.target.value;
+                        setPassword(next);
                         clearError("password");
                         if (signup) {
-                          checkConfirmation();
+                          syncConfirmationValidity(next, confirmPassword);
                         }
                       }}
                       aria-invalid={Boolean(fieldErrors.password)}
@@ -827,12 +840,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                       className="auth-password-toggle"
                       data-1p-ignore
                       data-lpignore="true"
-                      onClick={() => {
-                        if (passwordRef.current) {
-                          setPassword(passwordRef.current.value);
-                        }
-                        setShowPassword((prev) => !prev);
-                      }}
+                      onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                       aria-pressed={showPassword}
                     >
@@ -856,7 +864,12 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                         autoComplete="new-password"
                         placeholder="Re-enter your password"
                         minLength={8}
-                        onChange={checkConfirmation}
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setConfirmPassword(next);
+                          syncConfirmationValidity(password, next);
+                        }}
                         required
                       />
                       <button
@@ -864,12 +877,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                         className="auth-password-toggle"
                         data-1p-ignore
                         data-lpignore="true"
-                        onClick={() => {
-                          if (confirmationRef.current) {
-                            checkConfirmation();
-                          }
-                          setShowConfirmPassword((prev) => !prev);
-                        }}
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
                         aria-label={
                           showConfirmPassword
                             ? "Hide confirm password"
@@ -932,10 +940,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                 )}
               </form>
 
-              <Link
-                className="auth-switch"
-                href={signup ? "/login" : "/signup"}
-              >
+              <Link className="auth-switch" href={signup ? loginHref : signupHref}>
                 {signup
                   ? "Already have an account? Log in"
                   : "New to HackAI? Create an account"}

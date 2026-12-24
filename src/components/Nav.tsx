@@ -28,8 +28,9 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
   // Section anchors only resolve on the homepage; elsewhere route back to it.
   const home = usePathname() === "/";
   const { isSignedIn } = useAuth();
-  const profileHref = isSignedIn ? "/profile" : "/login?mode=login&redirect_url=/profile";
-
+  const profileHref = isSignedIn
+  ? "/profile"
+  : `/login?mode=login&redirect_url=${encodeURIComponent("/profile")}`;
   /**
    * Scroll-spy, lit nodes and spark all come from one measurement, so they can't drift:
    * a tab becomes active exactly when its section top crosses the spy line, and at that
@@ -223,14 +224,13 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
             <span key={i} className={`nav-node ${home && i < passed ? "is-lit" : ""}`} style={{ left: x }} />
           ) : null,
         )}
-        <span className="nav-spark" ref={sparkRef} hidden={!home} />
         {applyX !== null && (
           <span
             className={`nav-node nav-node--apply ${passed > navSections ? "is-lit" : ""}`}
             style={{ left: applyX }}
           />
         )}
-        <span className="nav-spark" ref={sparkRef} />
+        <span className="nav-spark" ref={sparkRef} hidden={!home} />
       </div>
     </header>
   );
