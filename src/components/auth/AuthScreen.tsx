@@ -44,13 +44,44 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-function safeRedirectTarget(raw: string | null | undefined, fallback = "/apply") {
+function safeRedirectTarget(
+  raw: string | null | undefined,
+  fallback = "/",
+): string {
   if (!raw) return fallback;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+
+  let value = raw.trim();
+  // Decode once if percent-encoded (handles %3A%2F%2F or %3A%2F)
+  try {
+    if (/%[0-9A-Fa-f]{2}/.test(value)) {
+      value = decodeURIComponent(value);
+    }
+  } catch {
+    // keep raw if malformed
+  }
+
+  // Already a relative path
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return value;
+  }
+
+  // Repair accidental single-slash scheme like "https:/2027.hackai.org/apply"
+  const normalized = value.replace(/^(https?:)\/([^/])/, "$1//$2");
+
+  try {
+    const parsed = new URL(normalized);
+    const allowedHosts = new Set<string>(["2027.hackai.org"]);
+    if (typeof window !== "undefined") {
+      allowedHosts.add(window.location.host);
+    }
+    if (allowedHosts.has(parsed.host)) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || fallback;
+    }
+  } catch {
     return fallback;
   }
-  return trimmed;
+
+  return fallback;
 }
 
 function buildAuthHref(
@@ -59,8 +90,9 @@ function buildAuthHref(
   email?: string,
 ) {
   const params = new URLSearchParams();
-  if (targetRedirect && targetRedirect !== "/") {
-    params.set("redirect_url", targetRedirect);
+  const safeTarget = safeRedirectTarget(targetRedirect, "/");
+  if (safeTarget !== "/") {
+    params.set("redirect_url", safeTarget);
   }
   const trimmedEmail = email?.trim();
   if (trimmedEmail) {
@@ -96,7 +128,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
         : propSignup;
 
   const targetRedirect = safeRedirectTarget(
-    redirectUrl ?? searchParams.get("redirect_url"),
+    searchParams.get("redirect_url") ?? redirectUrl,
     "/",
   );
 
@@ -252,8 +284,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
   };
 
   const goToTargetRedirect = () => {
-    router.replace(targetRedirect);
-    router.refresh();
+    window.location.assign(targetRedirect);
   };
 
   const handleSignUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -543,6 +574,10 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
             {signup ? "ISSUE 01 / A NEW BEGINNING" : "RETURNING HERO / ACCESS FILE"}
           </p>
 
+          {(() => {
+                  {console.log({ raw: searchParams.get("redirect_url"), targetRedirect, signupHref })}
+                  return null; // Must return null or JSX
+          })()}
           <nav className="auth-tabs" aria-label="Account access">
             <Link
               href={loginHref}
