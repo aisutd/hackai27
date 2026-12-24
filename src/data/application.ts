@@ -32,6 +32,7 @@ export type Application = {
   aiExperience: string;
   hackathonsAttended: string;
   lookingForJobs: string;
+  shareResumeWithSponsors: boolean,
   // Page 3 · story
   spark: string;
   aiInterest: string;
@@ -43,6 +44,7 @@ export type Application = {
   referral: string[];
   workshopTopic: string;
   anythingElse: string;
+  pictureRelease: boolean;
   agreedToTerms: boolean;
 };
 
@@ -65,6 +67,7 @@ export const EMPTY_APPLICATION: Application = {
   aiExperience: "",
   hackathonsAttended: "",
   lookingForJobs: "",
+  shareResumeWithSponsors: false,
   spark: "",
   aiInterest: "",
   superpower: "",
@@ -74,6 +77,7 @@ export const EMPTY_APPLICATION: Application = {
   referral: [],
   workshopTopic: "",
   anythingElse: "",
+  pictureRelease: false,
   agreedToTerms: false,
 };
 
