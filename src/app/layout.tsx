@@ -40,7 +40,7 @@ const fontVars = [
 export const metadata: Metadata = {
   title: "HackAI 2027",
   description:
-    "HackAI 2027: the UTD AIS hackathon. 20 Feb 2027, ECSW, UT Dallas. The multiverse is leaking. Every universe needs a hero.",
+    "HackAI 2027: the UTD AIS hackathon. 27 Feb 2027, ECSW, UT Dallas. The multiverse is leaking. Every universe needs a hero.",
 };
 
 export const viewport: Viewport = {

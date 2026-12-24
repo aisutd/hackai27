@@ -52,7 +52,7 @@ export function Hero() {
                 <span>UT DALLAS ECSW</span>
               </div>
               <div className="hero-date-r">
-                <b className="display">20–21</b>
+                <b className="display">27–28</b>
                 <span className="pixel">FEB {EVENT.year}</span>
               </div>
             </div>

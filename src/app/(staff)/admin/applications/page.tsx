@@ -95,7 +95,7 @@ export default function AdminApplicationsPage() {
   }
 
   return (
-    <div className="site min-h-screen bg-[var(--deep)] px-[var(--pad-x)] py-8">
+    <div className="site min-h-screen backdrop-blur-2xl px-[var(--pad-x)] py-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <ApplicationsHeader
           total={data?.pagination.total ?? 0}

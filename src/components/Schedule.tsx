@@ -3,8 +3,8 @@ import { Art } from "./Art";
 import { RansomHeading } from "./RansomHeading";
 
 const DAYS = [
-  { id: "sat", label: "SATURDAY · DAY 01", sheet: "SAT · FEB 20 · ALL TIMES CST" },
-  { id: "sun", label: "SUNDAY · DAY 02", sheet: "SUN · FEB 21 · ALL TIMES CST" },
+  { id: "sat", label: "SATURDAY · DAY 01", sheet: "SAT · FEB 27 · ALL TIMES CST" },
+  { id: "sun", label: "SUNDAY · DAY 02", sheet: "SUN · FEB 28 · ALL TIMES CST" },
 ] as const;
 
 const ICON: Record<ScheduleKind, string> = { m: "⚠", w: "∞", s: "✦", f: "◎" };
