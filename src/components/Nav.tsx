@@ -185,7 +185,7 @@ export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole 
 
         <div className="nav-right">
           {(role === "ADMIN" || role === "ORGANIZER") && (
-            <Link href="/admin/applications" className="nav-label" title="Admin dashboard">
+            <Link href="/admin" className="nav-label" title="Admin dashboard">
               Organizer
             </Link>
           )}
