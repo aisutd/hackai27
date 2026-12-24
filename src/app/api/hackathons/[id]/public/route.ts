@@ -1,5 +1,5 @@
 // Public landing-page content. Saved organizer changes are immediately public.
-import { db } from '../../../../../prisma/db';
+import { db } from '../../../../../../prisma/db';
 
 type Context = { params: Promise<{ id: string }> };
 

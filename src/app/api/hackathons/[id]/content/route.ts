@@ -4,7 +4,7 @@
 // Images use Sponsor.logoUrl; keynote editing covers name/title only.
 import { auth } from '@clerk/nextjs/server';
 import { Temporal } from 'temporal-polyfill';
-import { db } from '../../../../../prisma/db';
+import { db } from '../../../../../../prisma/db';
 
 type Context = { params: Promise<{ id: string }> };
 type Method = 'POST' | 'PATCH' | 'DELETE';
