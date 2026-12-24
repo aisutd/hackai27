@@ -16,6 +16,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { PortalJumpProvider } from "@/components/PortalJump";
 import "./globals.css";
+import { SiteShell } from "@/components/SiteShell";
 
 const londrina = Londrina_Solid({ variable: "--font-londrina", weight: "900", subsets: ["latin"] });
 const saira = Saira_Semi_Condensed({ variable: "--font-saira", weight: ["500", "600", "700"], subsets: ["latin"] });
@@ -51,8 +52,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={fontVars}>
       <body>
         <ClerkProvider>
-  <PortalJumpProvider>{children}</PortalJumpProvider>
-</ClerkProvider>
+          <PortalJumpProvider>
+            <SiteShell>
+              {children}
+            </SiteShell>
+          </PortalJumpProvider>
+        </ClerkProvider>
         <Analytics />
       </body>
     </html>

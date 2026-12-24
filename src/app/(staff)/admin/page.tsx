@@ -18,7 +18,6 @@ import {
   type AdminScheduleRow,
   type AdminSponsorRow,
 } from "@/lib/admin-data";
-import { SiteShell } from "@/components/SiteShell";
 
 interface AdminPageProps {
   searchParams: Promise<{ tab?: string; event?: string }>;
@@ -48,7 +47,6 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     data.faqs.length + data.tracks.length + sponsors.length + scheduleItems.length;
 
   return (
-    <SiteShell>
     <div className="site min-h-screen bg-white px-[var(--pad-x)] py-8">
     <Suspense fallback={<div>Loading admin dashboard...</div>}></Suspense>
       <main className="site-main mx-auto max-w-7xl space-y-6">
@@ -131,6 +129,5 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         {activeSection === "members" && <MembersSection members={members} />}
       </main>
     </div>
-    </SiteShell>
   );
 }
