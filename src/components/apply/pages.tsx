@@ -364,6 +364,13 @@ export function ExperiencePage({ nav }: { nav: Nav }) {
       </Panel>
       <Panel tag="YOUR RESUME" tone="pow" className="ap-shift-l">
         <ResumeField />
+        <div className="ap-field">
+          <p className="ap-label">
+            Consent<span aria-hidden></span>
+          </p>
+          <p className="ap-hint">If you would like HackAI sponsors to consider you for internships and/or full-time roles, please provide your consent below.</p>
+          <Agree name="shareResumeWithSponsors">I consent to AIS HackAI sharing my resume with the hackathon sponsors.</Agree>
+        </div>
       </Panel>
       <figure className="ap-bench">
         <span className="ap-bench-tag display">AT THE WORKBENCH</span>
@@ -482,6 +489,9 @@ export function WeekendPage({ nav }: { nav: Nav }) {
               Terms &amp; Conditions
             </a>
           </p>
+          <Agree name="pictureRelease">
+            I consent to being pictured or recorded at AIS HackAI 2027 on February 27-28, 2027.
+          </Agree>
           <Agree name="agreedToTerms">
             I have read and understood the Code of Conduct and Terms &amp; Conditions, and agree to follow them.
           </Agree>
