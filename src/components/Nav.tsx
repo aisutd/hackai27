@@ -7,12 +7,14 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { LINKS, NAV_LINKS } from "@/data/site";
 import { ApplyLink } from "./PortalJump";
+import { UserRole } from "@/lib/auth";
 
 const SPY_LINE = 0.35; // active section = last whose top is within 35% of the viewport
 const APPLY_SECTION = "apply"; // the final stop: parks the spark under the APPLY! button
 
+
 /** `aisLogo`: path to the AIS wordmark, or null to show the text badge. */
-export function Nav({ aisLogo }: { aisLogo: string | null }) {
+export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole | null }) {
   const [active, setActive] = useState<string | null>(null);
   const [passed, setPassed] = useState(0);
   const [nodes, setNodes] = useState<number[]>([]);
@@ -182,6 +184,17 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
         </nav>
 
         <div className="nav-right">
+          {(role === "ADMIN" || role === "ORGANIZER") && (
+            <Link href="/admin/applications" className="nav-label" title="Admin dashboard">
+              Organizer
+            </Link>
+          )}
+
+          {role === "VOLUNTEER" && (
+            <Link href="/volunteer" className="nav-btn" title="Volunteer dashboard">
+              Volunteer
+            </Link>
+          )}
           <ApplyLink
             href={LINKS.apply}
             className={`nav-apply ${active === APPLY_SECTION ? "is-here" : ""}`}
