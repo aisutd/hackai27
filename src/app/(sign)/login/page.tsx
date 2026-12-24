@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 
 export const metadata: Metadata = { title: "Log in · HackAI 2027" };
 
-function safeRedirectTarget(raw: string | null | undefined, fallback = "/") {
+function safeRedirectTarget(raw: string | null | undefined, fallback = "/"): string {
   if (!raw) return fallback;
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
@@ -24,13 +26,20 @@ async function LoginContent({
 }: {
   searchParams: LogInSearchParams;
 }) {
-  const { redirect_url } = await searchParams;
-  const redirectUrl = safeRedirectTarget(redirect_url);
+  const [{ redirect_url }, { isAuthenticated }] = await Promise.all([
+    searchParams,
+    auth(),
+  ]);
+  const redirectUrl = safeRedirectTarget(redirect_url, "/");
+
+  if (isAuthenticated) {
+    redirect(redirectUrl);
+  }
 
   return <AuthScreen mode="login" redirectUrl={redirectUrl} />;
 }
 
-export default function SignUpPage({
+export default function LoginPage({
   searchParams,
 }: {
   searchParams: LogInSearchParams;

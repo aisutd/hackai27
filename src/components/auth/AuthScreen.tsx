@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSignIn, useSignUp } from "@clerk/nextjs";
+import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
 import { Art } from "@/components/Art";
 import { Backdrop } from "@/components/Backdrop";
 import { Effects } from "@/components/Effects";
@@ -59,7 +59,7 @@ function buildAuthHref(
   email?: string,
 ) {
   const params = new URLSearchParams();
-  if (targetRedirect && targetRedirect !== "/apply") {
+  if (targetRedirect && targetRedirect !== "/") {
     params.set("redirect_url", targetRedirect);
   }
   const trimmedEmail = email?.trim();
@@ -80,6 +80,7 @@ interface AuthScreenProps {
 }
 
 function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { signUp } = useSignUp();
@@ -96,7 +97,7 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
 
   const targetRedirect = safeRedirectTarget(
     redirectUrl ?? searchParams.get("redirect_url"),
-    "/apply",
+    "/",
   );
 
   const [signup, setSignup] = useState(initialSignup);
@@ -140,6 +141,13 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     setFieldErrors({});
     setMessage("");
   }, [propSignup, urlMode]);
+
+  // Redirect already-signed-in visitors out of /login and /signup:
+  useEffect(() => {
+    if (!authLoaded || !isSignedIn) return;
+    if (view === "verify-signup" || view === "reset-code") return;
+    router.replace(targetRedirect);
+  }, [authLoaded, isSignedIn, view, router, targetRedirect]);
 
   const loginHref = buildAuthHref("/login", targetRedirect, email);
   const signupHref = buildAuthHref("/signup", targetRedirect, email);
@@ -243,7 +251,10 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     setShowNewPassword(false);
   };
 
-  const goToTargetRedirect = () => router.push(targetRedirect);
+  const goToTargetRedirect = () => {
+    router.replace(targetRedirect);
+    router.refresh();
+  };
 
   const handleSignUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

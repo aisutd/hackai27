@@ -13,7 +13,7 @@ export default function ApplyPage() {
   return (
     <SiteShell>
       <div className="ap-shell">
-        <RequireSignIn>
+        <RequireSignIn returnBackUrl="/apply">
           <ApplicationBook />
         </RequireSignIn>
       </div>

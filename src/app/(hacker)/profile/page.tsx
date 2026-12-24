@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Profile · HackAI 2027" };
 export default function ProfilePage() {
   return (
     <SiteShell>
-      <RequireSignIn>
+      <RequireSignIn returnBackUrl="/profile">
         <ResponsivePage />
       </RequireSignIn>
     </SiteShell>
