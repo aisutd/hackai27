@@ -3,6 +3,20 @@ import { AuthScreen } from "@/components/auth/AuthScreen";
 
 export const metadata: Metadata = { title: "Sign up · HackAI 2027" };
 
-export default function SignupPage() {
-  return <AuthScreen mode="signup" />;
+function safeRedirect(target?: string): string {
+  if (!target || !target.startsWith("/") || target.startsWith("//")) {
+    return "/apply";
+  }
+  return target;
+}
+
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirect_url?: string }>;
+}) {
+  const { redirect_url } = await searchParams;
+  const redirectUrl = safeRedirect(redirect_url);
+
+  return <AuthScreen mode="signup" redirectUrl={redirectUrl} />;
 }
