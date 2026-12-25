@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Suspense,
   useEffect,
   useRef,
   useState,
@@ -9,11 +8,11 @@ import {
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
 import { Art } from "@/components/Art";
 import { Backdrop } from "@/components/Backdrop";
-import { Effects } from "@/components/Effects";
 import { RansomHeading } from "@/components/RansomHeading";
 import { KrackleArt } from "@/components/apply/ApplyArt";
 import { MOTION } from "@/data/site";
@@ -47,11 +46,11 @@ function EyeIcon({ open }: { open: boolean }) {
 function safeRedirectTarget(
   raw: string | null | undefined,
   fallback = "/",
+  allowedHosts: ReadonlySet<string> = new Set(["2027.hackai.org"]),
 ): string {
   if (!raw) return fallback;
 
   let value = raw.trim();
-  // Decode once if percent-encoded (handles %3A%2F%2F or %3A%2F)
   try {
     if (/%[0-9A-Fa-f]{2}/.test(value)) {
       value = decodeURIComponent(value);
@@ -60,20 +59,14 @@ function safeRedirectTarget(
     // keep raw if malformed
   }
 
-  // Already a relative path
   if (value.startsWith("/") && !value.startsWith("//")) {
     return value;
   }
 
-  // Repair accidental single-slash scheme like "https:/2027.hackai.org/apply"
   const normalized = value.replace(/^(https?:)\/([^/])/, "$1//$2");
 
   try {
     const parsed = new URL(normalized);
-    const allowedHosts = new Set<string>(["2027.hackai.org"]);
-    if (typeof window !== "undefined") {
-      allowedHosts.add(window.location.host);
-    }
     if (allowedHosts.has(parsed.host)) {
       return `${parsed.pathname}${parsed.search}${parsed.hash}` || fallback;
     }
@@ -109,14 +102,21 @@ function CaptchaSlot() {
 interface AuthScreenProps {
   mode: AuthMode;
   redirectUrl?: string;
+  allowedHosts?: string[];
 }
 
-function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
+function AuthScreenInner({
+  mode,
+  redirectUrl,
+  allowedHosts,
+}: AuthScreenProps) {
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { signUp } = useSignUp();
   const { signIn } = useSignIn();
+
+  const hostSet = new Set<string>(["2027.hackai.org", ...(allowedHosts ?? [])]);
 
   const urlMode = searchParams.get("mode");
   const propSignup = mode === "signup";
@@ -127,10 +127,10 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
         ? true
         : propSignup;
 
-  const targetRedirect = safeRedirectTarget(
-    searchParams.get("redirect_url") ?? redirectUrl,
-    "/",
-  );
+  // Deterministic across SSR and hydration: prefer server-passed redirectUrl
+  // when available, otherwise use searchParams consistently on both sides.
+  const rawRedirect = redirectUrl ?? searchParams.get("redirect_url");
+  const targetRedirect = safeRedirectTarget(rawRedirect, "/", hostSet);
 
   const [signup, setSignup] = useState(initialSignup);
   const [view, setView] = useState<View>(
@@ -174,7 +174,6 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
     setMessage("");
   }, [propSignup, urlMode]);
 
-  // Redirect already-signed-in visitors out of /login and /signup:
   useEffect(() => {
     if (!authLoaded || !isSignedIn) return;
     if (view === "verify-signup" || view === "reset-code") return;
@@ -574,10 +573,6 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
             {signup ? "ISSUE 01 / A NEW BEGINNING" : "RETURNING HERO / ACCESS FILE"}
           </p>
 
-          {(() => {
-                  {console.log({ raw: searchParams.get("redirect_url"), targetRedirect, signupHref })}
-                  return null; // Must return null or JSX
-          })()}
           <nav className="auth-tabs" aria-label="Account access">
             <Link
               href={loginHref}
@@ -985,27 +980,10 @@ function AuthScreenInner({ mode, redirectUrl }: AuthScreenProps) {
                   </p>
                 )}
               </form>
-
-              <Link className="auth-switch" href={signup ? loginHref : signupHref}>
-                {signup
-                  ? "Already have an account? Log in"
-                  : "New to HackAI? Create an account"}
-              </Link>
-              <p className="auth-note">
-                {signup
-                  ? "Creating an account doesn’t submit an event application."
-                  : "Your application and portal pass live in your account."}
-              </p>
             </>
           )}
         </section>
       </main>
-
-      <footer className="auth-footer">
-        <span>HACKAI / 2027</span>
-        <span>HELP HACK THE MULTIVERSE</span>
-      </footer>
-      <Effects key={mode} parallax={false} />
     </div>
   );
 }

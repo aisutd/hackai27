@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { db } from "../../../../../../prisma/db";
 import { FaqEditorClient, type FaqRow } from "@/components/admin/FaqEditorClient";
+import { requirePageRole, buildLoginRedirect } from "@/lib/page-auth";
 
 interface FaqPageProps {
   searchParams: Promise<{ event?: string }>;
@@ -36,7 +37,12 @@ async function FaqPageContent({ searchParams }: FaqPageProps) {
   );
 }
 
-export default function FaqPage({ searchParams }: FaqPageProps) {
+export default async function FaqPage({ searchParams }: FaqPageProps) {
+  await requirePageRole(["ADMIN", "ORGANIZER"], {
+      loginRedirectTo: buildLoginRedirect("/admin/content/faqs"),
+      forbiddenRedirectTo: "/?error=forbidden",
+      // useNotFound: true, // optional: return 404 instead of redirecting
+    });
   return (
     <div className="site min-h-screen bg-[var(--deep)] px-[var(--pad-x)] py-8">
       <main className="site-main mx-auto max-w-7xl">
