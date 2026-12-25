@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from "react";
-import type { Application } from "@/data/application";
+import { RESUME_REQUIRED, type Application } from "@/data/application";
 
 type Key = keyof Application;
 type ListKey = { [K in Key]: Application[K] extends string[] ? K : never }[Key];
@@ -13,7 +13,10 @@ export type FormApi = {
   set: <K extends Key>(key: K, value: Application[K]) => void;
   /** Field → message, only for the page the reader just tried to leave. */
   errors: Partial<Record<Key | "resume", string>>;
-  resume: File | null;
+  /** File name of the resume attached to the saved application. */
+  resumeName: string | null;
+  resumeBusy: boolean;
+  /** Uploads the file, or removes the current resume when null. */
   setResume: (f: File | null) => void;
 };
 
@@ -341,12 +344,12 @@ export function TextArea({
 }
 
 export function ResumeField() {
-  const { resume, setResume, errors } = useForm();
+  const { resumeName, resumeBusy, setResume, errors } = useForm();
   const id = useId();
   const err = errors.resume;
   return (
     <div className="ap-field" data-field="resume">
-      <Label htmlFor={id} required>
+      <Label htmlFor={id} required={RESUME_REQUIRED} optional={!RESUME_REQUIRED}>
         Resume
       </Label>
       <Hint id={`${id}-h`}>Your resume will only be shared with organizers and industry partners.</Hint>
@@ -359,12 +362,25 @@ export function ResumeField() {
           className="sr-only"
           aria-invalid={err ? true : undefined}
           aria-describedby={describedBy(`${id}-h`, err && `${id}-e`)}
-          onChange={(e) => setResume(e.target.files?.[0] ?? null)}
+          disabled={resumeBusy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            // Reset so picking the same file again (after a failed upload) still fires.
+            e.target.value = "";
+            if (file) setResume(file);
+          }}
         />
         <label htmlFor={id} className="ap-file-btn pixel">
-          ADD FILE
+          {resumeName ? "REPLACE" : "ADD FILE"}
         </label>
-        <span className="ap-file-name">{resume ? resume.name : "No file attached"}</span>
+        <span className="ap-file-name" aria-live="polite">
+          {resumeBusy ? "Uploading…" : (resumeName ?? "No file attached")}
+        </span>
+        {resumeName && !resumeBusy && (
+          <button type="button" className="ap-file-btn pixel" onClick={() => setResume(null)}>
+            REMOVE
+          </button>
+        )}
       </div>
       <Err id={`${id}-e`} msg={err} />
     </div>

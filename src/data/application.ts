@@ -7,7 +7,6 @@
 export const APPLY_LINKS = {
   codeOfConduct: "#", // PLACEHOLDER: Code of Conduct URL
   terms: "#", // PLACEHOLDER: Terms & Conditions URL
-  /** PLACEHOLDER: src/api/applications/submit is still a stub, and outside src/app it is not routed yet. */
   submit: "/api/applications/submit",
 };
 
@@ -167,9 +166,12 @@ export const CHAPTERS = [
 
 /**
  * TESTING MODE. While true: no answer is required, and Submit goes straight to the
- * "submitted" page without sending anything. Set to false before applications open.
+ * "submitted" page without sending it. Keep false once applications are open.
  */
-export const APPLY_TESTING = true;
+export const APPLY_TESTING = false;
+
+/** A resume must be attached before an application can be submitted. */
+export const RESUME_REQUIRED = true;
 
 /** Required fields per page, checked before turning to the next one (unless APPLY_TESTING). */
 export const REQUIRED: Record<number, (keyof Application)[]> = {
