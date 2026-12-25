@@ -16,6 +16,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { PortalJumpProvider } from "@/components/PortalJump";
 import "./globals.css";
+import { SiteShell } from "@/components/SiteShell";
 
 const londrina = Londrina_Solid({ variable: "--font-londrina", weight: "900", subsets: ["latin"] });
 const saira = Saira_Semi_Condensed({ variable: "--font-saira", weight: ["500", "600", "700"], subsets: ["latin"] });
@@ -39,7 +40,7 @@ const fontVars = [
 export const metadata: Metadata = {
   title: "HackAI 2027",
   description:
-    "HackAI 2027: the UTD AIS hackathon. 20 Feb 2027, ECSW, UT Dallas. The multiverse is leaking. Every universe needs a hero.",
+    "HackAI 2027: the UTD AIS hackathon. 27 Feb 2027, ECSW, UT Dallas. The multiverse is leaking. Every universe needs a hero.",
 };
 
 export const viewport: Viewport = {
@@ -51,8 +52,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={fontVars}>
       <body>
         <ClerkProvider>
-  <PortalJumpProvider>{children}</PortalJumpProvider>
-</ClerkProvider>
+          <PortalJumpProvider>
+            <SiteShell>
+              {children}
+            </SiteShell>
+          </PortalJumpProvider>
+        </ClerkProvider>
         <Analytics />
       </body>
     </html>
