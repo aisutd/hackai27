@@ -56,6 +56,11 @@ export interface BackendApplication {
   lookingForJobs?: boolean;
   isOver18?: boolean;
   agreedToTerms?: boolean;
+  shareResumeWithSponsors?: boolean;
+  pictureRelease?: boolean;
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  portfolioUrl?: string | null;
   shirtSize?: string | null;
   dietaryRestrictions?: string[];
   dietaryNotes?: string | null;
@@ -71,9 +76,8 @@ export interface MyApplicationResponse {
 
 export interface ApplicationPayload {
   user: {
-    firstName: string;
-    lastName: string;
-    email: string;
+    firstName?: string;
+    lastName?: string;
     utdNetId: string | null;
     utdEmail: string | null;
     discordTag: string;
@@ -85,6 +89,11 @@ export interface ApplicationPayload {
     lookingForJobs: boolean;
     isOver18: boolean;
     agreedToTerms: boolean;
+    shareResumeWithSponsors: boolean;
+    pictureRelease: boolean;
+    linkedinUrl: string | null;
+    githubUrl: string | null;
+    portfolioUrl: string | null;
     shirtSize: string;
     dietaryRestrictions: string[];
     gender: string;
@@ -97,11 +106,14 @@ export interface ApplicationPayload {
 export class ApplyApiError extends Error {
   status: number;
   code?: string;
+  /** Field name → message, when the server rejects specific answers. */
+  fields?: Record<string, string>;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, fields?: Record<string, string>) {
     super(message);
     this.status = status;
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -120,6 +132,7 @@ async function parseJson<T>(res: Response): Promise<T> {
       res.status,
       data?.error?.message ?? data?.error ?? `Request failed (${res.status})`,
       data?.error?.code ?? data?.code,
+      data?.error?.fields,
     );
   }
   return data as T;
@@ -163,30 +176,39 @@ export interface UploadUrlResponse {
   fileId?: string; // Present only if your backend records the File row on upload-url
 }
 
-export async function uploadResumeToPresignedUrl(params: {
-  applicationId: string;
-  file: File;
-}): Promise<UploadUrlResponse> {
-  const res = await fetch(ROUTES.uploadUrl, {
+/** Uploads straight to storage, then tells the server to attach the file to the application. */
+export async function uploadResume(applicationId: string, file: File, mimeType: string): Promise<void> {
+  const meta = await fetch(ROUTES.uploadUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      applicationId: params.applicationId,
-      fileName: params.file.name,
-      mimeType: params.file.type || "application/pdf",
-      fileSize: params.file.size,
-    }),
-  });
-  const meta = await parseJson<UploadUrlResponse>(res);
+    body: JSON.stringify({ applicationId, fileName: file.name, mimeType, fileSize: file.size }),
+  }).then((r) => parseJson<UploadUrlResponse>(r));
 
   const putRes = await fetch(meta.uploadUrl, {
     method: "PUT",
-    headers: { "Content-Type": params.file.type || "application/pdf" },
-    body: params.file,
+    headers: { "Content-Type": mimeType },
+    body: file,
   });
   if (!putRes.ok) {
     throw new ApplyApiError(putRes.status, "Resume upload to storage failed.", "UPLOAD_FAILED");
   }
 
-  return meta;
+  await fetch("/api/files/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ applicationId, storageKey: meta.storageKey, fileName: file.name, mimeType }),
+  }).then((r) => parseJson(r));
+}
+
+export async function removeResume(applicationId: string): Promise<void> {
+  await fetch(`/api/files/remove?applicationId=${encodeURIComponent(applicationId)}`, { method: "DELETE" }).then((r) =>
+    parseJson(r),
+  );
+}
+
+export async function fetchResumeName(applicationId: string): Promise<string> {
+  const res = await fetch(`/api/files/download?applicationId=${encodeURIComponent(applicationId)}&format=json`, {
+    cache: "no-store",
+  });
+  return (await parseJson<{ fileName: string }>(res)).fileName;
 }

@@ -13,10 +13,24 @@ export class ApiError extends Error {
   }
 }
 
+function isResponseLike(value: unknown): value is Response {
+  if (value instanceof Response) return true;
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as { status?: unknown; headers?: unknown; body?: unknown };
+  return (
+    typeof candidate.status === "number" &&
+    typeof candidate.headers === "object" &&
+    candidate.headers !== null &&
+    "body" in candidate
+  );
+}
+
 /** Runs a route handler body, turning a thrown ApiError into a JSON error response. */
 export async function handle(fn: () => Promise<unknown>): Promise<Response> {
   try {
-    return Response.json(await fn(), { headers: { "Cache-Control": "private, no-store" } });
+    const result = await fn();
+    if (isResponseLike(result)) return result;
+    return Response.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     if (err instanceof ApiError) {
       return Response.json(
@@ -24,7 +38,6 @@ export async function handle(fn: () => Promise<unknown>): Promise<Response> {
         { status: err.status },
       );
     }
-    // Let Next's own control-flow errors (dynamic rendering bailouts etc.) through.
     if (err && typeof err === "object" && "digest" in err) throw err;
     console.error(err);
     return Response.json(

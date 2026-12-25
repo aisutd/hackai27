@@ -27,6 +27,9 @@ function getR2Client(): S3Client | null {
     cachedClient = new S3Client({
       region: "auto",
       endpoint,
+      // By default the SDK signs a checksum of an empty body into upload URLs, which the
+      // browser's real file then fails to match.
+      requestChecksumCalculation: "WHEN_REQUIRED",
       credentials: {
         accessKeyId,
         secretAccessKey,

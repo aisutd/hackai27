@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { buildLoginRedirect, requirePageRole } from "@/lib/page-auth";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminOverviewCards } from "@/components/admin/AdminOverviewCards";
 import { ApplicationsSection } from "@/components/admin/ApplicationsSection";
@@ -27,6 +28,17 @@ export const instant = false;
 
 export default async function AdminPage({ searchParams }: AdminPageProps) {
   const { tab, event } = await searchParams;
+  const query = new URLSearchParams();
+  if (tab) query.set("tab", tab);
+  if (event) query.set("event", event);
+  const currentPath = query.size ? `/admin?${query.toString()}` : "/admin";
+
+  await requirePageRole(["ADMIN", "ORGANIZER"], {
+    loginRedirectTo: buildLoginRedirect(currentPath),
+    forbiddenRedirectTo: "/?error=forbidden",
+    // useNotFound: true, // swap in if you prefer 404 over redirect
+  });
+
   const activeSection = parseAdminSection(tab);
   const data = await getAdminPortalData(event);
 

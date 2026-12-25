@@ -81,6 +81,8 @@ function serialize(user: UserRow, app: ApplicationRow) {
       resumeFileId: app.resumeFileId,
       isOver18: app.isOver18,
       agreedToTerms: app.agreedToTerms,
+      shareResumeWithSponsors: app.shareResumeWithSponsors,
+      pictureRelease: app.pictureRelease,
       shirtSize: app.shirtSize,
       dietaryRestrictions: app.dietaryRestrictions,
       dietaryNotes: app.dietaryNotes,

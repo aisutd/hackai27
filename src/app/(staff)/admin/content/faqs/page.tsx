@@ -1,12 +1,19 @@
 import { Suspense } from "react";
 import { db } from "../../../../../../prisma/db";
 import { FaqEditorClient, type FaqRow } from "@/components/admin/FaqEditorClient";
+import { requirePageRole, buildLoginRedirect } from "@/lib/page-auth";
 
 interface FaqPageProps {
   searchParams: Promise<{ event?: string }>;
 }
 
 async function FaqPageContent({ searchParams }: FaqPageProps) {
+  await requirePageRole(["ADMIN", "ORGANIZER"], {
+    loginRedirectTo: buildLoginRedirect("/admin/content/faqs"),
+    forbiddenRedirectTo: "/?error=forbidden",
+    // useNotFound: true, // optional: return 404 instead of redirecting
+  });
+
   const { event } = await searchParams;
   const orm = db.orm.public;
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { APPLY_LINKS, EMPTY_APPLICATION, APPLY_TESTING, REQUIRED, type Application } from "@/data/application";
+import { APPLY_TESTING, REQUIRED, RESUME_REQUIRED, type Application } from "@/data/application";
+import { describeServerErrors, toFormErrors } from "@/lib/apply-form";
+import { useApplicationDraft } from "./useApplicationDraft";
 import { FormContext, type FormApi } from "./fields";
 import { CoverPage, ExperiencePage, IdentityPage, StoryPage, SubmittedPage, WeekendPage, type Nav } from "./pages";
 import { SquarePage } from "./SquarePage";
@@ -11,6 +13,7 @@ import "./spreads.css";
 const LAST = 4;
 const DONE = 5;
 const TURN_MS = 950;
+const AUTOSAVE_MS = 1000;
 const SLIDE_MS = 280;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SPREAD_QUERY = "(min-width: 1100px)";
@@ -27,7 +30,7 @@ type Turn = { from: number; to: number; dir: "next" | "prev"; quick?: boolean };
 type Errors = FormApi["errors"];
 
 /** Messages for one page's required fields that are still empty or invalid. */
-function check(page: number, data: Application, resume: File | null): Errors {
+function check(page: number, data: Application, resume: string | null): Errors {
   const errs: Errors = {};
   if (APPLY_TESTING) return errs;
   for (const key of REQUIRED[page] ?? []) {
@@ -40,49 +43,8 @@ function check(page: number, data: Application, resume: File | null): Errors {
     if (data.email && !EMAIL.test(data.email)) errs.email = "Enter a valid email address.";
     if (data.utdEmail && !EMAIL.test(data.utdEmail)) errs.utdEmail = "Enter a valid email address.";
   }
-  if (page === 2 && !resume) errs.resume = "Add your resume to continue.";
+  if (RESUME_REQUIRED && page === 2 && !resume) errs.resume = "Add your resume to continue.";
   return errs;
-}
-
-/** Shape the answers for the backend: User + HackerApplication columns, the rest in answersJson. */
-function toPayload(d: Application) {
-  return {
-    user: {
-      firstName: d.firstName.trim(),
-      lastName: d.lastName.trim(),
-      email: d.email.trim(),
-      utdNetId: d.utdNetId.trim() || null,
-      utdEmail: d.utdEmail.trim() || null,
-      discordTag: d.discordTag.trim(),
-    },
-    application: {
-      school: d.school.trim() || null,
-      major: d.major,
-      year: d.year,
-      lookingForJobs: d.lookingForJobs === "Yes",
-      isOver18: d.isOver18,
-      agreedToTerms: d.agreedToTerms,
-      shirtSize: d.shirtSize === "2XL" ? "XXL" : d.shirtSize,
-      dietaryRestrictions: d.dietaryRestrictions,
-      gender: d.gender,
-      race: d.race,
-      answersJson: {
-        links: [d.linkedin, d.github, d.website].map(link => link.trim()).filter(Boolean).join("\n"),
-        linkedin: d.linkedin.trim(),
-        github: d.github.trim(),
-        website: d.website.trim(),
-        aiExperience: d.aiExperience,
-        hackathonsAttended: d.hackathonsAttended,
-        spark: d.spark,
-        aiInterest: d.aiInterest,
-        superpower: d.superpower,
-        team: d.team,
-        referral: d.referral,
-        workshopTopic: d.workshopTopic,
-        anythingElse: d.anythingElse,
-      },
-    },
-  };
 }
 
 /**
@@ -92,8 +54,9 @@ function toPayload(d: Application) {
  */
 export function ApplicationBook() {
   const spread = useSyncExternalStore(subscribeSpread, spreadSnapshot, serverSnapshot);
-  const [data, setData] = useState<Application>(EMPTY_APPLICATION);
-  const [resume, setResume] = useState<File | null>(null);
+  const draft = useApplicationDraft();
+  const { data, resumeName, resumeBusy, submitted: locked } = draft;
+  const { set: setAnswer, setResume, save, submit: sendApplication } = draft;
   const [errors, setErrors] = useState<Errors>({});
   const [page, setPage] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -106,7 +69,7 @@ export function ApplicationBook() {
   const recenterAfterTurn = useRef(false);
   const returnTurns = useRef<Turn[]>([]);
   const turnTimer = useRef<number | undefined>(undefined);
-  const currentPage = spread ? spreadStart(page) : page;
+  const currentPage = locked ? DONE : spread ? spreadStart(page) : page;
   useEffect(() => () => window.clearTimeout(turnTimer.current), []);
   useLayoutEffect(() => {
     if (!spread) return;
@@ -123,8 +86,7 @@ export function ApplicationBook() {
     };
   }, [spread]);
 
-  const set = useCallback<FormApi["set"]>((key, value) => {
-    setData((d) => ({ ...d, [key]: value }));
+  const clearError = useCallback((key: keyof Errors) => {
     setErrors((e) => {
       if (!(key in e)) return e;
       const next = { ...e };
@@ -133,15 +95,22 @@ export function ApplicationBook() {
     });
   }, []);
 
-  const pickResume = useCallback((f: File | null) => {
-    setResume(f);
-    if (f)
-      setErrors((e) => {
-        const next = { ...e };
-        delete next.resume;
-        return next;
-      });
-  }, []);
+  const set = useCallback<FormApi["set"]>(
+    (key, value) => {
+      setAnswer(key, value);
+      clearError(key);
+    },
+    [setAnswer, clearError],
+  );
+
+  const pickResume = useCallback(
+    async (file: File | null) => {
+      clearError("resume");
+      const problem = await setResume(file);
+      if (problem) setErrors((e) => ({ ...e, resume: problem }));
+    },
+    [setResume, clearError],
+  );
 
   /** Move focus to the new page's heading so screen readers announce the page change. */
   const focusHeading = useCallback(() => {
@@ -174,12 +143,29 @@ export function ApplicationBook() {
     requestAnimationFrame(focusHeading);
   }, [focusHeading]);
 
+  /** Saves in the background; a rejected save is shown on whichever page the reader is on. */
+  const autosave = useCallback(() => {
+    save().catch((err) => {
+      const errs = toFormErrors(err);
+      setErrors((e) => ({ ...e, ...errs }));
+      setSubmitError(describeServerErrors(err, "Your answers couldn't be saved."));
+    });
+  }, [save]);
+
+  // Also save once typing pauses, so a refresh doesn't lose the page being filled in.
+  // save() does nothing unless an answer has changed.
+  useEffect(() => {
+    const timer = window.setTimeout(autosave, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [data, autosave]);
+
   const go = useCallback(
     (to: number) => {
       if (spread) to = spreadStart(to);
       if (turn || positioning || to === currentPage || to < 0 || to > DONE) return;
       setErrors({});
       setSubmitError(null);
+      if (currentPage > 0 && currentPage < DONE && to !== DONE) autosave();
       const navH = document.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 0;
       const top = bookRef.current ? bookRef.current.getBoundingClientRect().top + window.scrollY - navH - 16 : 0;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -226,7 +212,7 @@ export function ApplicationBook() {
         beginTurn();
       }
     },
-    [turn, positioning, currentPage, spread, finishTurn, focusHeading],
+    [turn, positioning, currentPage, spread, finishTurn, focusHeading, autosave],
   );
 
   const submit = useCallback(async () => {
@@ -237,24 +223,25 @@ export function ApplicationBook() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const body = new FormData();
-      body.set("application", JSON.stringify(toPayload(data)));
-      if (resume) body.set("resume", resume);
-      const res = await fetch(APPLY_LINKS.submit, { method: "POST", body });
-      if (!res.ok) throw new Error(String(res.status));
+      await sendApplication();
       go(DONE);
-    } catch {
-      setSubmitError("The portal jammed and your application didn't send. Please try again in a moment.");
+    } catch (err) {
+      const errs = toFormErrors(err);
+      // Turn to the earliest page with a problem. go() clears errors, so set them after.
+      const page = [1, 2, 3, 4].find((p) => (REQUIRED[p] ?? []).some((key) => key in errs) || (p === 2 && errs.resume));
+      if (page) go(page);
+      setErrors(errs);
+      setSubmitError(describeServerErrors(err, "Your application didn't send."));
     } finally {
       setSubmitting(false);
     }
-  }, [data, resume, go]);
+  }, [sendApplication, go]);
 
   const next = useCallback(() => {
-    if (turn || positioning || submitting) return;
+    if (turn || positioning || submitting || resumeBusy) return;
     const errs = spread && currentPage > 0 && currentPage < DONE
-      ? { ...check(currentPage, data, resume), ...check(currentPage + 1, data, resume) }
-      : check(currentPage, data, resume);
+      ? { ...check(currentPage, data, resumeName), ...check(currentPage + 1, data, resumeName) }
+      : check(currentPage, data, resumeName);
     if (Object.keys(errs).length) {
       setErrors(errs);
       // Bring the first problem into view and focus its control.
@@ -268,11 +255,24 @@ export function ApplicationBook() {
     }
     if (currentPage === LAST || (spread && currentPage === 3)) confirmDialog.current?.showModal();
     else go(currentPage + (spread ? 2 : 1));
-  }, [turn, positioning, submitting, currentPage, spread, data, resume, go]);
+  }, [turn, positioning, submitting, resumeBusy, currentPage, spread, data, resumeName, go]);
 
-  const form = useMemo<FormApi>(() => ({ data, set, errors, resume, setResume: pickResume }), [data, set, errors, resume, pickResume]);
+  const form = useMemo<FormApi>(
+    () => ({ data, set, errors, resumeName, resumeBusy, setResume: pickResume }),
+    [data, set, errors, resumeName, resumeBusy, pickResume],
+  );
 
-  const nav: Nav = { go, next, submitting, submitError, spread };
+  const nav: Nav = {
+    go,
+    next,
+    submitting,
+    submitError,
+    spread,
+    loading: draft.loading,
+    loadError: draft.loadError,
+    retryLoad: draft.retryLoad,
+    locked,
+  };
   const render = (p: number): ReactNode => {
     switch (p) {
       case 0:

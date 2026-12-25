@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "../../../../../../prisma/db";
+import { requireRole } from "@/lib/auth"; // adjust path to match your auth helper
+
+const FAQ_MANAGER_ROLES = ["ADMIN", "ORGANIZER"] as const;
 
 export interface FaqInput {
   id?: string;
@@ -13,6 +16,7 @@ export interface FaqInput {
 }
 
 export async function upsertFaqItem(input: FaqInput) {
+  await requireRole(FAQ_MANAGER_ROLES);
   const orm = db.orm.public;
   const question = input.question.trim();
   const answer = input.answer.trim();
