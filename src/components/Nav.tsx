@@ -28,7 +28,8 @@ export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole 
   const nodesRef = useRef<number[]>([]);
   const updateRef = useRef<() => void>(() => {});
   // Section anchors only resolve on the homepage; elsewhere route back to it.
-  const home = usePathname() === "/";
+  const pathname = usePathname();
+  const home = pathname === "/";
   const { isSignedIn } = useAuth();
   const profileHref = isSignedIn
   ? "/profile"
@@ -185,14 +186,24 @@ export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole 
 
         <div className="nav-right">
           {(role === "ADMIN" || role === "ORGANIZER") && (
-            <Link href="/admin" className="nav-label" title="Admin dashboard">
-              Organizer
+            <Link 
+              href="/admin"
+              className={`nav-link ${pathname.startsWith("/admin") ? "is-active" : ""}`}
+              aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+              title="Admin dashboard"
+            >
+              <span className="nav-label">Organizer</span>
             </Link>
           )}
 
           {role === "VOLUNTEER" && (
-            <Link href="/volunteer" className="nav-btn" title="Volunteer dashboard">
-              Volunteer
+            <Link 
+              href="/admin"
+              className={`nav-link ${pathname.startsWith("/volunteer") ? "is-active" : ""}`}
+              aria-current={pathname.startsWith("/volunteer") ? "page" : undefined}
+              title="Admin dashboard"
+            >
+              <span className="nav-label">Volunteer</span>
             </Link>
           )}
           <ApplyLink

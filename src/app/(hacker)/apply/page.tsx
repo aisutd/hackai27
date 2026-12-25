@@ -11,12 +11,10 @@ export const metadata: Metadata = {
 // Hacker application form. Submission goes to APPLY_LINKS.submit (src/data/application.ts).
 export default function ApplyPage() {
   return (
-    <SiteShell>
-      <div className="ap-shell">
-        <RequireSignIn returnBackUrl="/apply">
-          <ApplicationBook />
-        </RequireSignIn>
-      </div>
-    </SiteShell>
+    <div className="ap-shell">
+      <RequireSignIn returnBackUrl="/apply">
+        <ApplicationBook />
+      </RequireSignIn>
+    </div>
   );
 }

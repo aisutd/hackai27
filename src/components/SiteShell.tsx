@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { ReactNode } from "react";
 import { AIS_LOGO } from "@/data/site";
 import { Backdrop } from "./Backdrop";
 import { Effects } from "./Effects";
