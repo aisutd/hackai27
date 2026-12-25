@@ -1,5 +1,24 @@
 import { APPLY_LINKS } from "@/data/application";
 
+export type MealGroup = "EARTH_1" | "EARTH_2" | "EARTH_3" | "EARTH_4" | "STAFF_VIP";
+
+export function formatMealGroup(group: MealGroup | string | null | undefined): string {
+  switch (group) {
+    case "EARTH_1":
+      return "Earth 1";
+    case "EARTH_2":
+      return "Earth 2";
+    case "EARTH_3":
+      return "Earth 3";
+    case "EARTH_4":
+      return "Earth 4";
+    case "STAFF_VIP":
+      return "Staff / VIP";
+    default:
+      return "Pending";
+  }
+}
+
 export type ApplicationStatus =
   | "DRAFT"
   | "SUBMITTED"
@@ -18,6 +37,7 @@ export interface BackendUser {
   utdEmail?: string | null;
   utdNetId?: string | null;
   discordTag?: string | null;
+  phoneNumber?: string | null;
 }
 
 export interface BackendApplication {
@@ -27,15 +47,18 @@ export interface BackendApplication {
   status: ApplicationStatus;
   submissionWave?: "PRIORITY" | "NORMAL" | "LATE" | null;
   qrToken: string | null;
+  mealGroup?: MealGroup | null;
   resumeFileId?: string | null;
   school?: string | null;
   major?: string | null;
   year?: string | null;
+  levelOfStudy?: string | null;
   lookingForJobs?: boolean;
   isOver18?: boolean;
   agreedToTerms?: boolean;
   shirtSize?: string | null;
   dietaryRestrictions?: string[];
+  dietaryNotes?: string | null;
   gender?: string | null;
   race?: string | null;
   answersJson?: Record<string, unknown> | null;

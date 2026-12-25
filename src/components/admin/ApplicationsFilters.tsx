@@ -104,7 +104,7 @@ export function ApplicationsFiltersBar({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        {/* <label className="flex flex-col gap-1">
           <span className="pixel text-[9px] text-[var(--cream)]/80">HACKATHON ID</span>
           <input
             type="text"
@@ -113,7 +113,7 @@ export function ApplicationsFiltersBar({
             placeholder="Optional ID"
             className="border-3 border-[var(--ink)] bg-[var(--deep)] px-3 py-2 font-mono text-xs text-white placeholder:text-white/40"
           />
-        </label>
+        </label> */}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t-2 border-white/10 pt-3">
@@ -144,14 +144,14 @@ export function ApplicationsFiltersBar({
             </select>
           </label>
           {onExport && (
-    <button
-      type="button"
-      onClick={onExport}
-      className="btn btn--pow !px-4 !py-2 !text-xs"
-    >
-      EXPORT CSV
-    </button>
-  )}
+            <button
+              type="button"
+              onClick={onExport}
+              className="btn btn--pow !px-4 !py-2 !text-xs"
+            >
+              EXPORT CSV
+            </button>
+          )}
           <button
             type="button"
             onClick={onReset}

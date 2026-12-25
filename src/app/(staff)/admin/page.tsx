@@ -47,7 +47,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     data.faqs.length + data.tracks.length + sponsors.length + scheduleItems.length;
 
   return (
-    <div className="site min-h-screen bg-white/10 backdrop-blur-lg px-[var(--pad-x)] py-8">
+    <div className="site min-h-screen bg-white/10 backdrop-blur-2xl px-[var(--pad-x)] py-8">
     <Suspense fallback={<div>Loading admin dashboard...</div>}></Suspense>
       <main className="site-main mx-auto max-w-7xl space-y-6">
         <header className="panel halftone bg-[var(--deep-2)] p-6 sm:p-8">
