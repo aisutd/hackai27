@@ -8,6 +8,12 @@ interface FaqPageProps {
 }
 
 async function FaqPageContent({ searchParams }: FaqPageProps) {
+  await requirePageRole(["ADMIN", "ORGANIZER"], {
+    loginRedirectTo: buildLoginRedirect("/admin/content/faqs"),
+    forbiddenRedirectTo: "/?error=forbidden",
+    // useNotFound: true, // optional: return 404 instead of redirecting
+  });
+
   const { event } = await searchParams;
   const orm = db.orm.public;
 
@@ -37,12 +43,7 @@ async function FaqPageContent({ searchParams }: FaqPageProps) {
   );
 }
 
-export default async function FaqPage({ searchParams }: FaqPageProps) {
-  await requirePageRole(["ADMIN", "ORGANIZER"], {
-      loginRedirectTo: buildLoginRedirect("/admin/content/faqs"),
-      forbiddenRedirectTo: "/?error=forbidden",
-      // useNotFound: true, // optional: return 404 instead of redirecting
-    });
+export default function FaqPage({ searchParams }: FaqPageProps) {
   return (
     <div className="site min-h-screen bg-[var(--deep)] px-[var(--pad-x)] py-8">
       <main className="site-main mx-auto max-w-7xl">
