@@ -2,7 +2,7 @@
 //
 // Draft: every field is optional, we only check that what was sent has a safe type and size.
 // Submit: parseApplicationInput() first, then validateSubmission() on the merged result.
-import { ESSAY_MAX } from "@/data/application";
+import { ESSAY_MAX, RESUME_REQUIRED } from "@/data/application";
 import { ApiError } from "./auth";
 
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
@@ -30,6 +30,8 @@ export type ApplicationInput = {
   resumeFileId?: string | null;
   isOver18?: boolean;
   agreedToTerms?: boolean;
+  shareResumeWithSponsors?: boolean;
+  pictureRelease?: boolean;
   shirtSize?: ShirtSize | null;
   dietaryRestrictions?: string[];
   dietaryNotes?: string | null;
@@ -89,7 +91,7 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
     return undefined;
   }
 
-  function bool(key: "lookingForJobs" | "isOver18" | "agreedToTerms") {
+  function bool(key: "lookingForJobs" | "isOver18" | "agreedToTerms" | "shareResumeWithSponsors" | "pictureRelease") {
     const v = (a as Obj)[key];
     if (v === undefined) return;
     if (typeof v === "boolean") application[key] = v;
@@ -123,6 +125,8 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
   bool("lookingForJobs");
   bool("isOver18");
   bool("agreedToTerms");
+  bool("shareResumeWithSponsors");
+  bool("pictureRelease");
 
   if (a.graduationYear !== undefined) {
     const y = a.graduationYear;
@@ -167,7 +171,7 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
 
 /**
  * Checks a complete application before it becomes SUBMITTED.
- * Required fields mirror REQUIRED in src/data/application.ts, plus the resume.
+ * Required fields mirror REQUIRED in src/data/application.ts, plus the resume when RESUME_REQUIRED.
  */
 export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, "answersJson">, answersJson: unknown) {
   const answers = isObj(answersJson) ? answersJson : {};
@@ -186,7 +190,7 @@ export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, 
   need("race", app.race);
   need("gender", app.gender);
   need("shirtSize", app.shirtSize);
-  need("resumeFileId", app.resumeFileId);
+  if (RESUME_REQUIRED) need("resumeFileId", app.resumeFileId);
   for (const key of ["aiExperience", "hackathonsAttended", "spark", "aiInterest", "superpower", "team", "referral"]) {
     need(key, answers[key]);
   }

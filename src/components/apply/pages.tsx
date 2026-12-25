@@ -44,6 +44,12 @@ export type Nav = {
   submitting: boolean;
   submitError: string | null;
   spread?: boolean;
+  /** True until the saved application has loaded. */
+  loading: boolean;
+  loadError: string | null;
+  retryLoad: () => void;
+  /** Already submitted: the answers can no longer be edited. */
+  locked: boolean;
 };
 
 // ── Background scenes (dark void shapes behind the cream page) ──────────
@@ -138,7 +144,7 @@ function Pager({ page, nav, last }: { page: number; nav: Nav; last?: boolean }) 
       </button>
       <span className="ap-mobile-count pixel" aria-live="polite">{page} / 4</span>
       <div className="ap-foot-r">
-        {last && nav.submitError && (
+        {nav.submitError && (
           <p className="ap-submit-err" role="alert">
             {nav.submitError}
           </p>
@@ -237,9 +243,20 @@ export function CoverPage({ nav }: { nav: Nav }) {
             <h2 className="display">Take Down DR. Deadline</h2>
             <p>Tell us a bit about yourself and your experience to see if ur a good fit to fight Dr. Deadline</p>
           </div>
-          <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={() => nav.go(1)}>
-            OPEN MY APPLICATION →
-          </button>
+          {nav.loadError ? (
+            <>
+              <p className="ap-submit-err" role="alert">
+                {nav.loadError}
+              </p>
+              <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={nav.retryLoad}>
+                TRY AGAIN
+              </button>
+            </>
+          ) : (
+            <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={() => nav.go(1)} disabled={nav.loading}>
+              {nav.loading ? "LOADING…" : "OPEN MY APPLICATION →"}
+            </button>
+          )}
           <p className="ap-cover-due pixel">
             APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}
           </p>
@@ -514,9 +531,15 @@ export function SubmittedPage({ nav }: { nav: Nav }) {
             SUPERHERO TRYOUTS TBD…
           </h1>
           <p>Thanks for applying to HackAI. Your application is ready for the team to review.</p>
-          <button type="button" className="ap-btn ap-btn--pow" onClick={() => nav.go(0)}>
-            BACK TO COVER
-          </button>
+          {nav.locked ? (
+            <Link href="/profile" className="ap-btn ap-btn--pow">
+              VIEW MY PROFILE
+            </Link>
+          ) : (
+            <button type="button" className="ap-btn ap-btn--pow" onClick={() => nav.go(0)}>
+              BACK TO COVER
+            </button>
+          )}
         </div>
         <Art name="MainStar" className="ap-done-star" />
       </div>
