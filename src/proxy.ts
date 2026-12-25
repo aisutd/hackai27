@@ -1,10 +1,51 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-export default clerkMiddleware({
-  frontendApiProxy: {
-    enabled: true,
+const STAFF_ROLES = new Set(["ADMIN", "ORGANIZER"]);
+
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function isAdminApiPath(pathname: string): boolean {
+  return pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+}
+
+export default clerkMiddleware(
+  async (auth, req) => {
+    const { pathname, search } = req.nextUrl;
+
+    if (!isAdminPath(pathname) && !isAdminApiPath(pathname)) {
+      return;
+    }
+
+    const { userId, sessionClaims } = await auth();
+
+    if (!userId) {
+      if (isAdminApiPath(pathname)) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const loginUrl = new URL("/login", req.url);
+      loginUrl.searchParams.set("redirect_url", `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    // Optional fast-path when role is mirrored into Clerk session claims/metadata.
+    const metadata = sessionClaims?.metadata as { role?: string } | undefined;
+    const role = metadata?.role;
+    if (role && !STAFF_ROLES.has(role)) {
+      if (isAdminApiPath(pathname)) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL("/", req.url));
+    }
   },
-});
+  {
+    frontendApiProxy: {
+      enabled: true,
+    },
+  },
+);
 
 export const config = {
   matcher: [

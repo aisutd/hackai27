@@ -369,7 +369,7 @@ export default function App(): ReactNode {
           </div>
           {hasResume ? (
             <a
-              href={`/api/files/${encodeURIComponent(application!.resumeFileId!)}`}
+              href={`/api/files/download?applicationId=${encodeURIComponent(application!.id)}`}
               target="_blank"
               rel="noreferrer"
               className="btn w-fit"

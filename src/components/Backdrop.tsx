@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { hashString, mulberry32 } from "@/lib/rng";
 
 /**
- * One continuous space canvas behind the whole page (README §Background).
- * Percent-positioned layers render on the server; the pixel-accurate SVG
- * cosmos and multiverse thread render once the page has been measured.
+- One continuous space canvas behind the whole page (README §Background).
+- Percent-positioned layers render on the server; the pixel-accurate SVG
+- cosmos and multiverse thread render once the page has been measured.
  */
 
 type Nexus = { n: string; y: number };
@@ -59,9 +59,9 @@ const KRACKLE_END: typeof KRACKLE = [
   { parallax: "0.04", style: { top: "90%", left: "-14%", width: "46%", rotate: "8deg", scale: "-1 1" } },
 ];
 /**
- * Apply section: one stream in from each side, pinned to the section instead of the page so
- * the pair stays balanced at any page height. The stream runs at 75% of the art's height
- * (25% when flipped); `at` is where that line sits, in px below the section's nexus.
+- Apply section: one stream in from each side, pinned to the section instead of the page so
+- the pair stays balanced at any page height. The stream runs at 75% of the art's height
+- (25% when flipped); `at` is where that line sits, in px below the section's nexus.
  */
 const APPLY_NEXUS = "09";
 const ART_RATIO = 1300 / 1600;
@@ -328,6 +328,7 @@ export function Backdrop() {
           className="bd-krackle"
           style={k.style}
           data-parallax={k.parallax}
+          suppressHydrationWarning
         />
       ))}
       {size &&
