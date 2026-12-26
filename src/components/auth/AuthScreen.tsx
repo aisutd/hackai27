@@ -10,7 +10,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
+import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import { Art } from "@/components/Art";
 import { Backdrop } from "@/components/Backdrop";
 import { RansomHeading } from "@/components/RansomHeading";
@@ -25,7 +25,63 @@ import "./auth.css";
 
 export type AuthMode = "login" | "signup";
 
-type View = "form" | "verify-signup" | "reset-request" | "reset-code";
+type View =
+  | "form"
+  | "verify-signup"
+  | "verify-second-factor"
+  | "reset-request"
+  | "reset-code";
+
+type SecondFactorStrategy =
+  | "email_code"
+  | "phone_code"
+  | "totp"
+  | "backup_code"
+  | "email_link";
+
+type SignInFactor = {
+  strategy?: string;
+  safeIdentifier?: string;
+};
+
+type ClerkResult = { error?: unknown };
+
+type SignInCompat = {
+  status?: string | null;
+  createdSessionId?: string | null;
+  supportedSecondFactors?: readonly SignInFactor[];
+  prepareSecondFactor?: (params: {
+    strategy: SecondFactorStrategy;
+  }) => Promise<ClerkResult>;
+  finalize?: (opts?: { navigate?: () => void }) => Promise<void>;
+  emailCode?: {
+    sendCode?: () => Promise<ClerkResult>;
+    verify?: (params: { code: string }) => Promise<ClerkResult>;
+  };
+  phoneCode?: {
+    sendCode?: () => Promise<ClerkResult>;
+    verify?: (params: { code: string }) => Promise<ClerkResult>;
+  };
+  sendEmailCode?: () => Promise<ClerkResult>;
+  verifyEmailCode?: (params: { code: string }) => Promise<ClerkResult>;
+  sendEmailLink?: (params?: { redirectUrl?: string }) => Promise<ClerkResult>;
+  sendMFAEmailCode?: () => Promise<ClerkResult>;
+  verifyMFAEmailCode?: (params: { code: string }) => Promise<ClerkResult>;
+  sendMFAPhoneCode?: () => Promise<ClerkResult>;
+  verifyMFAPhoneCode?: (params: { code: string }) => Promise<ClerkResult>;
+  verifyTOTP?: (params: { code: string }) => Promise<ClerkResult>;
+  verifyBackupCode?: (params: { code: string }) => Promise<ClerkResult>;
+  mfa?: {
+    sendEmailCode?: () => Promise<ClerkResult>;
+    sendEmailLink?: (params?: { redirectUrl?: string }) => Promise<ClerkResult>;
+    verifyTOTP?: (params: { code: string }) => Promise<ClerkResult>;
+    verifyPhoneCode?: (params: { code: string }) => Promise<ClerkResult>;
+    verifyBackupCode?: (params: { code: string }) => Promise<ClerkResult>;
+  };
+};
+
+const DEFAULT_ALLOWED_HOSTS = new Set(["2027.hackai.org"]);
+const AUTH_LOOP_PATHS = new Set(["/login", "/signup", "/auth"]);
 
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
@@ -43,10 +99,15 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
+function isAuthLoopPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
+  return AUTH_LOOP_PATHS.has(normalized);
+}
+
 function safeRedirectTarget(
   raw: string | null | undefined,
   fallback = "/",
-  allowedHosts: ReadonlySet<string> = new Set(["2027.hackai.org"]),
+  allowedHosts: ReadonlySet<string> = DEFAULT_ALLOWED_HOSTS,
 ): string {
   if (!raw) return fallback;
 
@@ -60,14 +121,15 @@ function safeRedirectTarget(
   }
 
   if (value.startsWith("/") && !value.startsWith("//")) {
-    return value;
+    const pathOnly = value.split(/[?#]/, 1)[0] ?? "/";
+    return isAuthLoopPath(pathOnly) ? fallback : value;
   }
 
   const normalized = value.replace(/^(https?:)\/([^/])/, "$1//$2");
 
   try {
     const parsed = new URL(normalized);
-    if (allowedHosts.has(parsed.host)) {
+    if (allowedHosts.has(parsed.host) && !isAuthLoopPath(parsed.pathname)) {
       return `${parsed.pathname}${parsed.search}${parsed.hash}` || fallback;
     }
   } catch {
@@ -81,9 +143,10 @@ function buildAuthHref(
   path: "/login" | "/signup",
   targetRedirect: string,
   email?: string,
+  allowedHosts: ReadonlySet<string> = DEFAULT_ALLOWED_HOSTS,
 ) {
   const params = new URLSearchParams();
-  const safeTarget = safeRedirectTarget(targetRedirect, "/");
+  const safeTarget = safeRedirectTarget(targetRedirect, "/", allowedHosts);
   if (safeTarget !== "/") {
     params.set("redirect_url", safeTarget);
   }
@@ -97,6 +160,20 @@ function buildAuthHref(
 
 function CaptchaSlot() {
   return <div id="clerk-captcha" />;
+}
+
+function pickSecondFactor(
+  factors: readonly SignInFactor[] | undefined,
+  preferredOrder: readonly SecondFactorStrategy[],
+): SecondFactorStrategy | null {
+  if (!factors?.length) return null;
+  for (const strategy of preferredOrder) {
+    if (factors.some((f) => f.strategy === strategy)) {
+      return strategy;
+    }
+  }
+  const first = factors[0]?.strategy as SecondFactorStrategy | undefined;
+  return first ?? null;
 }
 
 interface AuthScreenProps {
@@ -113,10 +190,14 @@ function AuthScreenInner({
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { setActive } = useClerk();
   const { signUp } = useSignUp();
   const { signIn } = useSignIn();
 
-  const hostSet = new Set<string>(["2027.hackai.org", ...(allowedHosts ?? [])]);
+  const hostSet = new Set<string>([
+    ...DEFAULT_ALLOWED_HOSTS,
+    ...(allowedHosts ?? []),
+  ]);
 
   const urlMode = searchParams.get("mode");
   const propSignup = mode === "signup";
@@ -127,8 +208,6 @@ function AuthScreenInner({
         ? true
         : propSignup;
 
-  // Deterministic across SSR and hydration: prefer server-passed redirectUrl
-  // when available, otherwise use searchParams consistently on both sides.
   const rawRedirect = redirectUrl ?? searchParams.get("redirect_url");
   const targetRedirect = safeRedirectTarget(rawRedirect, "/", hostSet);
 
@@ -145,6 +224,12 @@ function AuthScreenInner({
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [code, setCode] = useState("");
   const [codeVerified, setCodeVerified] = useState(false);
+  const [secondFactorStatus, setSecondFactorStatus] = useState<
+    "needs_client_trust" | "needs_second_factor" | null
+  >(null);
+  const [secondFactorStrategy, setSecondFactorStrategy] =
+    useState<SecondFactorStrategy | null>(null);
+  const [supportedStrategies, setSupportedStrategies] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
@@ -153,6 +238,8 @@ function AuthScreenInner({
   const newPasswordRef = useRef<HTMLInputElement>(null);
   const confirmationRef = useRef<HTMLInputElement>(null);
   const didMountRef = useRef(false);
+  const navigatingRef = useRef(false);
+  const lastPreparedRef = useRef<string | null>(null);
 
   const [tilt, setTilt] = useState<{
     button: number;
@@ -170,18 +257,28 @@ function AuthScreenInner({
     setSignup(propSignup);
     setView(urlMode === "reset" ? "reset-request" : "form");
     setConfirmPassword("");
+    setSecondFactorStatus(null);
+    setSecondFactorStrategy(null);
+    setSupportedStrategies([]);
     setFieldErrors({});
     setMessage("");
   }, [propSignup, urlMode]);
 
   useEffect(() => {
-    if (!authLoaded || !isSignedIn) return;
-    if (view === "verify-signup" || view === "reset-code") return;
+    if (!authLoaded || !isSignedIn || navigatingRef.current) return;
+    if (
+      view === "verify-signup" ||
+      view === "verify-second-factor" ||
+      view === "reset-code"
+    ) {
+      return;
+    }
+    navigatingRef.current = true;
     router.replace(targetRedirect);
   }, [authLoaded, isSignedIn, view, router, targetRedirect]);
 
-  const loginHref = buildAuthHref("/login", targetRedirect, email);
-  const signupHref = buildAuthHref("/signup", targetRedirect, email);
+  const loginHref = buildAuthHref("/login", targetRedirect, email, hostSet);
+  const signupHref = buildAuthHref("/signup", targetRedirect, email, hostSet);
 
   useEffect(() => {
     router.prefetch(signup ? loginHref : signupHref);
@@ -234,18 +331,22 @@ function AuthScreenInner({
       ? "RESET YOUR PASSWORD"
       : view === "verify-signup"
         ? "VERIFY YOUR EMAIL"
-        : signup
-          ? "CREATE YOUR ACCOUNT"
-          : "ENTER THE PORTAL";
+        : view === "verify-second-factor"
+          ? "VERIFY YOUR IDENTITY"
+          : signup
+            ? "CREATE YOUR ACCOUNT"
+            : "ENTER THE PORTAL";
 
   const alternateTitle =
     view === "reset-request" || view === "reset-code"
       ? "RECOVER YOUR ACCESS"
       : view === "verify-signup"
         ? "CHECK YOUR INBOX"
-        : signup
-          ? "JOIN THE MULTIVERSE"
-          : "WELCOME BACK, HERO";
+        : view === "verify-second-factor"
+          ? "SECOND-FACTOR CHECK"
+          : signup
+            ? "JOIN THE MULTIVERSE"
+            : "WELCOME BACK, HERO";
 
   function buttonMotion(button: number) {
     return {
@@ -272,9 +373,13 @@ function AuthScreenInner({
   }
 
   const clearResetState = () => {
+    lastPreparedRef.current = null;
     setCode("");
     setNewPassword("");
     setCodeVerified(false);
+    setSecondFactorStatus(null);
+    setSecondFactorStrategy(null);
+    setSupportedStrategies([]);
     setMessage("");
     setFieldErrors({});
     setShowPassword(false);
@@ -283,7 +388,247 @@ function AuthScreenInner({
   };
 
   const goToTargetRedirect = () => {
-    window.location.assign(targetRedirect);
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+    const destination = targetRedirect.startsWith("/")
+      ? `${window.location.origin}${targetRedirect}`
+      : targetRedirect;
+    window.location.assign(destination);
+  };
+
+  const completeSignInSession = async (compat: SignInCompat) => {
+    if (compat.finalize) {
+      await compat.finalize({ navigate: goToTargetRedirect });
+      return;
+    }
+    if (compat.createdSessionId && setActive) {
+      await setActive({ session: compat.createdSessionId });
+    }
+    goToTargetRedirect();
+  };
+
+  const startSecondFactor = async (
+    status: "needs_client_trust" | "needs_second_factor",
+    preferredStrategy?: SecondFactorStrategy,
+  ) => {
+    if (!signIn) return false;
+
+    const rawSignIn = signIn as unknown as SignInCompat;
+    const factors = rawSignIn.supportedSecondFactors ?? [];
+    const strategies = factors
+      .map((f) => f.strategy)
+      .filter((s): s is string => Boolean(s));
+    setSupportedStrategies(strategies);
+
+    const order: SecondFactorStrategy[] =
+      status === "needs_client_trust"
+        ? ["email_code", "phone_code", "email_link", "totp", "backup_code"]
+        : ["totp", "phone_code", "email_code", "backup_code"];
+
+    const chosen = preferredStrategy ?? pickSecondFactor(factors, order);
+    const prepKey = `${status}:${chosen ?? "none"}`;
+
+    console.debug("[AuthScreen] startSecondFactor", {
+      status,
+      chosen,
+      strategies,
+      prepKey,
+      lastPrepared: lastPreparedRef.current,
+    });
+
+    if (!preferredStrategy && lastPreparedRef.current === prepKey) {
+      setSecondFactorStatus(status);
+      setSecondFactorStrategy(chosen);
+      setView("verify-second-factor");
+      return true;
+    }
+
+    lastPreparedRef.current = prepKey;
+    setSecondFactorStatus(status);
+    setSecondFactorStrategy(chosen);
+    setCode("");
+    setFieldErrors({});
+    setMessage("");
+
+    if (chosen === "email_code" || chosen === "phone_code") {
+      let res: ClerkResult | undefined;
+
+      if (typeof rawSignIn.prepareSecondFactor === "function") {
+        res = await rawSignIn.prepareSecondFactor({ strategy: chosen });
+      } else if (chosen === "email_code") {
+        res =
+          (status === "needs_second_factor"
+            ? await rawSignIn.sendMFAEmailCode?.()
+            : await rawSignIn.emailCode?.sendCode?.()) ??
+          (await rawSignIn.sendEmailCode?.()) ??
+          (await rawSignIn.mfa?.sendEmailCode?.());
+      } else if (chosen === "phone_code") {
+        res =
+          (status === "needs_second_factor"
+            ? await rawSignIn.sendMFAPhoneCode?.()
+            : await rawSignIn.phoneCode?.sendCode?.()) ??
+          (await rawSignIn.mfa?.sendEmailCode?.());
+      }
+
+      if (res?.error) {
+        lastPreparedRef.current = null;
+        setFieldErrors(
+          toFieldErrors(
+            res.error as Parameters<typeof toFieldErrors>[0],
+            "Couldn't send a verification code. Please try again.",
+          ),
+        );
+        return false;
+      }
+
+      setMessage(
+        chosen === "email_code"
+          ? `Enter the verification code sent to ${email}.`
+          : "Enter the SMS verification code sent to your phone.",
+      );
+    } else if (chosen === "email_link") {
+      const linkRedirect = targetRedirect.startsWith("/")
+        ? `${window.location.origin}${targetRedirect}`
+        : targetRedirect;
+      const res =
+        (await rawSignIn.sendEmailLink?.({ redirectUrl: linkRedirect })) ??
+        (await rawSignIn.mfa?.sendEmailLink?.({ redirectUrl: linkRedirect }));
+
+      if (res?.error) {
+        lastPreparedRef.current = null;
+        setFieldErrors(
+          toFieldErrors(
+            res.error as Parameters<typeof toFieldErrors>[0],
+            "Couldn't send a verification link. Please try again.",
+          ),
+        );
+        return false;
+      }
+
+      setMessage(
+        `We sent a verification link to ${email}. Open it to finish signing in.`,
+      );
+    } else if (chosen === "totp") {
+      setMessage("Enter the 6-digit code from your authenticator app.");
+    } else if (chosen === "backup_code") {
+      setMessage("Enter one of your saved backup codes.");
+    } else {
+      setMessage("Enter your second-factor verification code.");
+    }
+
+    setView("verify-second-factor");
+    return true;
+  };
+
+  const handleSignInStatus = async () => {
+    if (!signIn) return;
+    const compat = signIn as unknown as SignInCompat;
+
+    console.debug("[AuthScreen] handleSignInStatus", {
+      status: compat.status,
+      createdSessionId: compat.createdSessionId,
+      factors: compat.supportedSecondFactors,
+    });
+
+    if (compat.status === "complete") {
+      await completeSignInSession(compat);
+      setSubmitting(false);
+      return;
+    }
+
+    if (
+      compat.status === "needs_client_trust" ||
+      compat.status === "needs_second_factor"
+    ) {
+      await startSecondFactor(compat.status);
+      setSubmitting(false);
+      return;
+    }
+
+    setFieldErrors({
+      form: `Additional verification required (${compat.status ?? "unknown"}), which isn't supported yet.`,
+    });
+    setSubmitting(false);
+  };
+
+  const handleSecondFactorSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!signIn) return;
+    setSubmitting(true);
+    setFieldErrors({});
+
+    try {
+      const rawSignIn = signIn as unknown as SignInCompat & {
+        attemptSecondFactor?: (params: { strategy: string; code: string }) => Promise<ClerkResult>;
+        verifySecondFactor?: (params: { strategy: string; code: string }) => Promise<ClerkResult>;
+      };
+
+      const strategy = secondFactorStrategy ?? "email_code";
+      let res: ClerkResult | undefined;
+
+      if (strategy === "email_code") {
+        if (secondFactorStatus === "needs_second_factor") {
+          res =
+            (await rawSignIn.verifyMFAEmailCode?.({ code })) ??
+            (await rawSignIn.emailCode?.verify?.({ code })) ??
+            (await rawSignIn.verifyEmailCode?.({ code }));
+        } else {
+          res =
+            (await rawSignIn.emailCode?.verify?.({ code })) ??
+            (await rawSignIn.verifyEmailCode?.({ code })) ??
+            (await rawSignIn.verifyMFAEmailCode?.({ code }));
+        }
+      } else if (strategy === "phone_code") {
+        if (secondFactorStatus === "needs_second_factor") {
+          res =
+            (await rawSignIn.verifyMFAPhoneCode?.({ code })) ??
+            (await rawSignIn.phoneCode?.verify?.({ code })) ??
+            (await rawSignIn.mfa?.verifyPhoneCode?.({ code }));
+        } else {
+          res =
+            (await rawSignIn.phoneCode?.verify?.({ code })) ??
+            (await rawSignIn.verifyMFAPhoneCode?.({ code })) ??
+            (await rawSignIn.mfa?.verifyPhoneCode?.({ code }));
+        }
+      } else if (strategy === "totp") {
+        res =
+          (await rawSignIn.verifyTOTP?.({ code })) ??
+          (await rawSignIn.mfa?.verifyTOTP?.({ code }));
+      } else if (strategy === "backup_code") {
+        res =
+          (await rawSignIn.verifyBackupCode?.({ code })) ??
+          (await rawSignIn.mfa?.verifyBackupCode?.({ code }));
+      } else {
+        console.error("[AuthScreen] No second-factor verify method on signIn", {
+          keys: Object.keys(signIn as object),
+          protoKeys: Object.getOwnPropertyNames(Object.getPrototypeOf(signIn) ?? {}),
+          strategy,
+        });
+        setFieldErrors({
+          form: "Second-factor verification isn't wired for this Clerk SDK build.",
+        });
+        return;
+      }
+
+      if (res?.error) {
+        setFieldErrors(
+          toFieldErrors(
+            res.error as Parameters<typeof toFieldErrors>[0],
+            "That verification code didn't work. Please try again.",
+          ),
+        );
+        return;
+      }
+
+      if (rawSignIn.status === "complete") {
+        await completeSignInSession(rawSignIn);
+        return;
+      }
+
+      await handleSignInStatus();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSignUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -345,8 +690,11 @@ function AuthScreenInner({
 
     if (signUp.status === "complete") {
       await signUp.finalize({ navigate: goToTargetRedirect });
+      setSubmitting(false);
     } else {
-      setFieldErrors({ form: "Couldn't complete sign-up. Please try again." });
+      setFieldErrors({
+        form: `Sign-up still requires additional steps (${signUp.status ?? "incomplete"}).`,
+      });
       setSubmitting(false);
     }
   };
@@ -371,6 +719,7 @@ function AuthScreenInner({
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!signIn) return;
+    lastPreparedRef.current = null;
     setSubmitting(true);
     setFieldErrors({});
     setMessage("");
@@ -382,14 +731,7 @@ function AuthScreenInner({
       return;
     }
 
-    if (signIn.status === "complete") {
-      await signIn.finalize({ navigate: goToTargetRedirect });
-    } else {
-      setFieldErrors({
-        form: "Additional verification is required, which isn't supported yet.",
-      });
-      setSubmitting(false);
-    }
+    await handleSignInStatus();
   };
 
   const sendResetCode = async () => {
@@ -480,17 +822,12 @@ function AuthScreenInner({
       return;
     }
 
-    if (signIn.status === "complete") {
-      await signIn.finalize({ navigate: goToTargetRedirect });
-    } else {
-      setFieldErrors({
-        form: "Additional verification is required, which isn't supported yet.",
-      });
-      setSubmitting(false);
-    }
+    await handleSignInStatus();
   };
 
   const backToLogin = async () => {
+    navigatingRef.current = false;
+    lastPreparedRef.current = null;
     clearResetState();
     setView("form");
     setSignup(false);
@@ -499,6 +836,8 @@ function AuthScreenInner({
   };
 
   const backToSignUp = async () => {
+    navigatingRef.current = false;
+    lastPreparedRef.current = null;
     clearResetState();
     setView("form");
     setSignup(true);
@@ -573,11 +912,15 @@ function AuthScreenInner({
             {signup ? "ISSUE 01 / A NEW BEGINNING" : "RETURNING HERO / ACCESS FILE"}
           </p>
 
+          <p className="auth-notice" role="note">
+            <strong>Separate HackAI account:</strong> This is not your AIS portal account, if you are a member. We will link your information internally through your UTD NetID.
+          </p>
+
           <nav className="auth-tabs" aria-label="Account access">
             <Link
               href={loginHref}
               {...buttonMotion(0)}
-              className={!signup && view === "form" ? "is-selected" : ""}
+              className={!signup ? "is-selected" : ""}
               aria-current={!signup && view === "form" ? "page" : undefined}
             >
               LOG IN
@@ -585,7 +928,7 @@ function AuthScreenInner({
             <Link
               href={signupHref}
               {...buttonMotion(1)}
-              className={signup && view === "form" ? "is-selected" : ""}
+              className={signup ? "is-selected" : ""}
               aria-current={signup && view === "form" ? "page" : undefined}
             >
               SIGN UP
@@ -607,6 +950,106 @@ function AuthScreenInner({
               </span>
             )}
           </h2>
+
+          {view === "verify-second-factor" && (
+            <>
+              <p className="auth-description">
+                {message || "Complete second-factor verification to continue."}
+              </p>
+              {secondFactorStrategy !== "email_link" && (
+                <form onSubmit={handleSecondFactorSubmit} className="auth-form">
+                  <label className="auth-field" htmlFor="auth-second-factor-code">
+                    <span>
+                      {secondFactorStrategy === "backup_code"
+                        ? "Backup code"
+                        : "Verification code"}
+                    </span>
+                    <input
+                      id="auth-second-factor-code"
+                      name="secondFactorCode"
+                      inputMode={
+                        secondFactorStrategy === "backup_code"
+                          ? "text"
+                          : "numeric"
+                      }
+                      autoComplete="one-time-code"
+                      placeholder={
+                        secondFactorStrategy === "backup_code"
+                          ? "xxxx-xxxx"
+                          : "123456"
+                      }
+                      value={code}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        clearError("code");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.code)}
+                      required
+                    />
+                    {fieldErrors.code && (
+                      <small role="alert">{fieldErrors.code}</small>
+                    )}
+                  </label>
+                  {formError && (
+                    <p className="auth-message" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                  <button
+                    className="auth-submit"
+                    {...buttonMotion(2)}
+                    type="submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? "VERIFYING..." : "VERIFY & CONTINUE"}
+                  </button>
+                </form>
+              )}
+              {(secondFactorStrategy === "email_code" ||
+                secondFactorStrategy === "phone_code") &&
+                secondFactorStatus && (
+                  <button
+                    type="button"
+                    className="auth-forgot"
+                    onClick={() => {
+                      lastPreparedRef.current = null;
+                      void startSecondFactor(
+                        secondFactorStatus,
+                        secondFactorStrategy,
+                      );
+                    }}
+                    disabled={submitting}
+                  >
+                    Resend code
+                  </button>
+                )}
+              {supportedStrategies.length > 1 && secondFactorStatus && (
+                <button
+                  type="button"
+                  className="auth-forgot"
+                  onClick={() => {
+                    const next = supportedStrategies.find(
+                      (s) => s !== secondFactorStrategy,
+                    ) as SecondFactorStrategy | undefined;
+                    if (next) {
+                      lastPreparedRef.current = null;
+                      void startSecondFactor(secondFactorStatus, next);
+                    }
+                  }}
+                  disabled={submitting}
+                >
+                  Try another verification method
+                </button>
+              )}
+              <button
+                type="button"
+                className="auth-switch"
+                onClick={backToLogin}
+              >
+                Back to log in
+              </button>
+            </>
+          )}
 
           {view === "verify-signup" && (
             <>
@@ -988,7 +1431,11 @@ function AuthScreenInner({
   );
 }
 
-export function AuthScreen({ mode, redirectUrl }: AuthScreenProps) {
+export function AuthScreen({
+  mode,
+  redirectUrl,
+  allowedHosts,
+}: AuthScreenProps) {
   return (
     <Suspense
       fallback={
@@ -997,7 +1444,11 @@ export function AuthScreen({ mode, redirectUrl }: AuthScreenProps) {
         </div>
       }
     >
-      <AuthScreenInner mode={mode} redirectUrl={redirectUrl} />
+      <AuthScreenInner
+        mode={mode}
+        redirectUrl={redirectUrl}
+        allowedHosts={allowedHosts}
+      />
     </Suspense>
   );
 }
