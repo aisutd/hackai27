@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useContext } from "react";
 import { useId, type ReactNode } from "react";
 import { Art } from "@/components/Art";
 import { EVENT } from "@/data/site";
@@ -36,7 +37,7 @@ import {
   SparkArt,
   WorkbenchArt,
 } from "./ApplyArt";
-import { Agree, Checks, Choices, ResumeField, SelectField, TextArea, TextField } from "./fields";
+import { Agree, Checks, Choices, FormContext, ResumeField, SelectField, TextArea, TextField, TeamMembersFields } from "./fields";
 
 export type Nav = {
   go: (page: number) => void;
@@ -54,6 +55,11 @@ export type Nav = {
 
 // ── Background scenes (dark void shapes behind the cream page) ──────────
 type SceneKind = "cover" | "navy" | "maroon" | "night" | "orbit" | "done";
+
+function hasOther(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  return value.some((item) => String(item).trim().toLowerCase() === "other");
+}
 
 function Scene({ kind }: { kind: SceneKind }) {
   const gradientId = useId();
@@ -449,6 +455,10 @@ export function StoryPage({ nav }: { nav: Nav }) {
 
 // ── 4 · Weekend ─────────────────────────────────────────────────────────
 export function WeekendPage({ nav }: { nav: Nav }) {
+  const form = useContext(FormContext);
+  const showDietaryOther = hasOther(form?.data?.dietaryRestrictions);
+  const showReferralOther = hasOther(form?.data?.referral);
+  const hasTeam = form?.data.team === "I have a team";
   return (
     <Chapter
       n={4}
@@ -464,15 +474,21 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       }
     >
       <Panel tag="YOUR CREW & KIT" tone="pow">
-        <div className="ap-cols">
-          <Choices
-            name="team"
-            label="Teams"
-            hint="Teams can have up to 4 people. Team matching is available before HackAI."
-            options={TEAMS}
-            required
-          />
-          <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+        <div className="ap-rows">
+          <div className="ap-cols">
+            <Choices
+              name="team"
+              label="Teams"
+              hint="Teams can have up to 4 people. Team matching is available before HackAI."
+              options={TEAMS}
+              required
+            />
+            <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+          </div>
+          <div>&nbsp;</div>
+          {hasTeam && (
+            <TeamMembersFields />
+          )}
         </div>
         <div className="ap-note">
           <span className="ap-note-tag pixel">TEAMS</span>
@@ -484,7 +500,23 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       </Panel>
       <Panel tag="FOOD & HOW YOU FOUND US" tone="purple" className="ap-panel--lilac ap-shift-l">
         <Checks name="dietaryRestrictions" label="Dietary restrictions" optional hint="Select all that apply." options={DIETARY} />
+        {showDietaryOther && (
+          <TextField
+            name="dietaryNotes"
+            label="Other dietary restriction"
+            required
+            placeholder="Specify your dietary restriction"
+          />
+        )}
         <Checks name="referral" label="How did you hear about this event?" required hint="Select all that apply." options={REFERRALS} />
+        {showReferralOther && (
+          <TextField
+            name="referralOther"
+            label="Other referral source"
+            required
+            placeholder="Where did you hear about HackAI?"
+          />
+        )}
       </Panel>
       <Panel tag="LAST DETAILS" tone="red" className="ap-shift-r">
         <TextField
@@ -514,7 +546,6 @@ export function WeekendPage({ nav }: { nav: Nav }) {
           </Agree>
         </div>
       </Panel>
-      <ReturnCorner className="ap-corner" />
     </Chapter>
   );
 }

@@ -386,3 +386,41 @@ export function ResumeField() {
     </div>
   );
 }
+
+export function TeamMembersFields() {
+  const form = useContext(FormContext);
+  if (!form || form.data.team !== "I have a team") return null;
+
+  const members = form.data.teamMembers;
+  const setSlot = (index: number, value: string) => {
+    const next = [members[0] ?? "", members[1] ?? "", members[2] ?? ""];
+    next[index] = value;
+    form.set("teamMembers", next);
+  };
+
+  return (
+    <fieldset className="ap-field ap-group" data-field="teamMembers">
+      <legend className="ap-label">
+        Teammate Emails <em>(at least 1)</em>
+      </legend>
+      <p className="ap-hint">Up to 3 other teammates (4 max per team).</p>
+      <div className="flex flex-col gap-2">
+        {[0, 1, 2].map((i) => (
+          <div className="flex gap-4" key={i}>
+            <label htmlFor={`team-member-${i}`} className="ap-label">
+              Partner {i + 1}
+            </label>
+            <input
+              id={`team-member-${i}`}
+              type="text"
+              className="ap-input"
+              placeholder={`Teammate ${i + 1} email`}
+              value={members[i] ?? ""}
+              onChange={(e) => setSlot(i, e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

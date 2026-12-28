@@ -109,8 +109,14 @@ export async function saveDraft(body: unknown) {
     let app: ApplicationRow | null = await lockDraft(tx, hackathon.id, userId);
     await assertOwnsResume(tx, input.application, userId);
 
-    if (Object.keys(input.application).length) {
-      app = await tx.orm.public.HackerApplication.where({ id: app.id }).update(input.application);
+    const mergedAnswers = mergeAnswersJson(app.answersJson, input.application.answersJson);
+    const patch = {
+      ...input.application,
+      ...(mergedAnswers !== undefined ? { answersJson: mergedAnswers } : {}),
+    };
+
+    if (Object.keys(patch).length) {
+      app = await tx.orm.public.HackerApplication.where({ id: app.id }).update(patch);
     }
     const users = tx.orm.public.User.where({ id: userId });
     const user = Object.keys(input.user).length ? await users.update(input.user) : await users.first();
@@ -119,6 +125,9 @@ export async function saveDraft(body: unknown) {
     return serialize(user, app);
   });
 }
+
+const hasOther = (value: unknown) =>
+  Array.isArray(value) && value.some((item) => String(item).trim().toLowerCase() === "other");
 
 export async function submitApplication(body: unknown) {
   const { id: userId } = await requireUser();
@@ -134,20 +143,41 @@ export async function submitApplication(body: unknown) {
     const savedUser = await tx.orm.public.User.where({ id: userId }).first();
     if (!savedUser) throw new Error("User disappeared during submit");
 
-    // Validate what will actually be stored: the saved draft with this request's fields on top.
-    const merged = { ...draft, ...input.application };
+    const mergedAnswers: Record<string, string | string[]> = {
+      ...(mergeAnswersJson(draft.answersJson, input.application.answersJson) ?? {}),
+    };
+    const mergedDietary = input.application.dietaryRestrictions ?? draft.dietaryRestrictions ?? [];
+    const effectiveDietaryNotes = hasOther(mergedDietary)
+      ? (input.application.dietaryNotes !== undefined ? input.application.dietaryNotes : draft.dietaryNotes)
+      : null;
+
+    if (!hasOther(mergedAnswers.referral)) {
+      delete mergedAnswers.referralOther;
+    }
+
+    const merged = {
+      ...draft,
+      ...input.application,
+      dietaryRestrictions: mergedDietary,
+      dietaryNotes: effectiveDietaryNotes,
+      answersJson: mergedAnswers,
+    };
+
     validateSubmission(
       { ...savedUser, ...input.user },
       {
         ...merged,
         shirtSize: merged.shirtSize as ApplicationInput["shirtSize"],
-        dietaryRestrictions: [...merged.dietaryRestrictions],
+        dietaryRestrictions: [...mergedDietary],
       },
       merged.answersJson,
     );
 
     const app = await tx.orm.public.HackerApplication.where({ id: draft.id }).update({
       ...input.application,
+      dietaryRestrictions: mergedDietary,
+      dietaryNotes: effectiveDietaryNotes,
+      answersJson: mergedAnswers,
       status: "SUBMITTED",
       submissionWave,
       submittedAt: now,
@@ -160,6 +190,7 @@ export async function submitApplication(body: unknown) {
     return serialize(user, app);
   });
 }
+
 
 export async function getMyApplication() {
   const user = await findUser();
@@ -202,4 +233,17 @@ export async function respondToAcceptance(body: unknown) {
   if (!updated) throw new ApiError(409, "INVALID_STATUS", "Your application status just changed. Refresh and try again.");
 
   return serialize(user, updated);
+}
+
+function mergeAnswersJson(existing: unknown, incoming: unknown): Record<string, string | string[]> | undefined {
+  if (incoming === undefined) return undefined;
+  const base =
+    typeof existing === "object" && existing !== null && !Array.isArray(existing)
+      ? (existing as Record<string, string | string[]>)
+      : {};
+  const next =
+    typeof incoming === "object" && incoming !== null && !Array.isArray(incoming)
+      ? (incoming as Record<string, string | string[]>)
+      : {};
+  return { ...base, ...next };
 }

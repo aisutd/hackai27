@@ -38,9 +38,12 @@ export type Application = {
   superpower: string;
   // Page 4 · weekend
   team: string;
+  teamMembers: string[];
   shirtSize: string;
   dietaryRestrictions: string[];
+  dietaryNotes: string;
   referral: string[];
+  referralOther: string;
   workshopTopic: string;
   anythingElse: string;
   pictureRelease: boolean;
@@ -71,9 +74,12 @@ export const EMPTY_APPLICATION: Application = {
   aiInterest: "",
   superpower: "",
   team: "",
+  teamMembers: [],
   shirtSize: "",
   dietaryRestrictions: [],
+  dietaryNotes: "",
   referral: [],
+  referralOther: "",
   workshopTopic: "",
   anythingElse: "",
   pictureRelease: false,
@@ -116,10 +122,10 @@ export const RACES = [
 export const GENDERS = ["Male", "Female", "Other", "Prefer not to answer"];
 
 export const AI_EXPERIENCE = [
-  "Used AI in personal, class, or extracurricular projects beyond general-purpose AI tools",
-  "Attended AI workshops or had basic, non-hands-on exposure",
   "Never used AI",
+  "Attended AI workshops or had basic, non-hands-on exposure",
   "Used LLMs (like ChatGPT), AI image generators, or similar tools",
+  "Used AI in personal, class, or extracurricular projects beyond general-purpose AI tools",
   "Used AI in a professional or research setting beyond general-purpose AI tools",
 ];
 

@@ -8,7 +8,7 @@
 .ap-closed--left { translate: -50% 0; }
 .ap-square-page { position: relative; width: 100%; aspect-ratio: 1; }
 .ap-square-content { position: absolute; inset: 0 auto auto 0; width: 900px; height: 900px; transform-origin: top left; }
-.ap-book--spread .ap-square-content .ap-page { display: flex; flex-direction: column; width: 900px; height: 900px; margin: 0; box-shadow: 0 0 0 2px var(--ink); }
+.ap-book--spread .ap-square-content .ap-page { display: flex; flex-direction: column; width: 900px; height: 1040px; margin: 0; box-shadow: 0 0 0 2px var(--ink); }
 .ap-book--spread .ap-page::after { display: none; }
 .ap-spread::after { content: ""; position: absolute; top: 6px; right: -8px; bottom: -6px; width: 8px; background: repeating-linear-gradient(90deg, #d7c69b 0 2px, #f9edc8 2px 4px); border: 1px solid var(--ink); z-index: -1; }
 .ap-binding { position: absolute; z-index: 3; top: 0; bottom: 0; left: 50%; width: 34px; translate: -50% 0; background: linear-gradient(90deg, transparent, #0b08121f 34%, #0b08126b 49%, #fff5d130 53%, #0b08121c 65%, transparent); pointer-events: none; }

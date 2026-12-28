@@ -190,6 +190,22 @@ export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, 
   need("race", app.race);
   need("gender", app.gender);
   need("shirtSize", app.shirtSize);
+  const hasOther = (value: unknown) =>
+    Array.isArray(value) && value.some((item) => String(item).trim().toLowerCase() === "other");
+  if (hasOther(app.dietaryRestrictions)) {
+    need("dietaryNotes", app.dietaryNotes);
+  }
+  if (hasOther(answers.referral)) {
+    need("referralOther", answers.referralOther);
+  }
+
+  const teamMembers = Array.isArray(answers.teamMembers)
+    ? answers.teamMembers.map((m) => (typeof m === "string" ? m.trim() : "")).filter(Boolean)
+    : [];
+  if (answers.team === "I have a team" && teamMembers.length === 0) {
+    errors.teamMembers = "Add at least one teammate.";
+  }
+  
   if (RESUME_REQUIRED) need("resumeFileId", app.resumeFileId);
   for (const key of ["aiExperience", "hackathonsAttended", "spark", "aiInterest", "superpower", "team", "referral"]) {
     need(key, answers[key]);

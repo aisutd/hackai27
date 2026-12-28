@@ -96,6 +96,7 @@ export interface ApplicationPayload {
     portfolioUrl: string | null;
     shirtSize: string;
     dietaryRestrictions: string[];
+    dietaryNotes: string | null;
     gender: string;
     race: string;
     resumeFileId?: string | null;

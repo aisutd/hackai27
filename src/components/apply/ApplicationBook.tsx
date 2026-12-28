@@ -44,6 +44,12 @@ function check(page: number, data: Application, resume: string | null): Errors {
     if (data.utdEmail && !EMAIL.test(data.utdEmail)) errs.utdEmail = "Enter a valid email address.";
   }
   if (RESUME_REQUIRED && page === 2 && !resume) errs.resume = "Add your resume to continue.";
+
+  if (page === 4) {
+    if (data.team === "I have a team" && !data.teamMembers.some((m) => m.trim().length > 0)) {
+      errs.teamMembers = "Add at least one teammate.";
+    }
+  }
   return errs;
 }
 
@@ -99,6 +105,10 @@ export function ApplicationBook() {
     (key, value) => {
       setAnswer(key, value);
       clearError(key);
+      if (key === "team" && value !== "I have a team") {
+        setAnswer("teamMembers", []);
+        clearError("teamMembers");
+      }
     },
     [setAnswer, clearError],
   );
@@ -290,16 +300,26 @@ export function ApplicationBook() {
     }
   };
 
-  const renderView = (p: number) => {
-    if (!spread) return render(p);
-    if (p === 0 || p === DONE) return <div className={`ap-closed ap-closed--${coverPose}`}><SquarePage>{render(p)}</SquarePage></div>;
-    const first = spreadStart(p);
-    return <div className="ap-spread" role="group" aria-label={`Application pages ${first} and ${first + 1}`}>
-      <SquarePage>{render(first)}</SquarePage>
-      <SquarePage>{render(first + 1)}</SquarePage>
+  const SPREAD_PAGE_H = 1040;
+
+const renderView = (p: number) => {
+  if (!spread) return render(p);
+  if (p === 0 || p === DONE) {
+    return (
+      <div className={`ap-closed ap-closed--${coverPose}`}>
+        <SquarePage height={SPREAD_PAGE_H}>{render(p)}</SquarePage>
+      </div>
+    );
+  }
+  const first = spreadStart(p);
+  return (
+    <div className="ap-spread" role="group" aria-label={`Application pages ${first} and ${first + 1}`}>
+      <SquarePage height={SPREAD_PAGE_H}>{render(first)}</SquarePage>
+      <SquarePage height={SPREAD_PAGE_H}>{render(first + 1)}</SquarePage>
       <div className="ap-binding" aria-hidden="true" />
-    </div>;
-  };
+    </div>
+  );
+};
 
   // During a forward turn the next page waits underneath; during a backward turn the page
   // being left stays underneath while the previous one flips back over it.
