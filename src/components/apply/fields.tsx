@@ -120,17 +120,25 @@ export function SelectField({
   placeholder,
   options,
   required,
+  value,
+  onChange,
+  error,
 }: {
   name: TextKey;
   label: string;
   hint?: ReactNode;
   placeholder: string;
-  options: string[];
+  options: readonly string[];
   required?: boolean;
+  value?: string;
+  onChange?: (value: string) => void;
+  error?: string;
 }) {
   const { data, set, errors } = useForm();
   const id = useId();
-  const err = errors[name];
+  const err = error ?? errors[name];
+  const selectValue = value ?? data[name];
+
   return (
     <div className="ap-field" data-field={name}>
       <Label htmlFor={id} required={required}>
@@ -142,17 +150,22 @@ export function SelectField({
           id={id}
           name={name}
           className="ap-input"
-          value={data[name]}
+          value={selectValue}
           required={required}
           aria-invalid={err ? true : undefined}
           aria-describedby={describedBy(hint !== undefined && `${id}-h`, err && `${id}-e`)}
-          onChange={(e) => set(name, e.target.value)}
+          onChange={(e) => {
+            if (onChange) onChange(e.target.value);
+            else set(name, e.target.value);
+          }}
         >
           <option value="" disabled>
             {placeholder}
           </option>
           {options.map((o) => (
-            <option key={o}>{o}</option>
+            <option key={o} value={o}>
+              {o}
+            </option>
           ))}
         </select>
       </span>
@@ -384,5 +397,43 @@ export function ResumeField() {
       </div>
       <Err id={`${id}-e`} msg={err} />
     </div>
+  );
+}
+
+export function TeamMembersFields() {
+  const form = useContext(FormContext);
+  if (!form || form.data.team !== "I have a team") return null;
+
+  const members = form.data.teamMembers;
+  const setSlot = (index: number, value: string) => {
+    const next = [members[0] ?? "", members[1] ?? "", members[2] ?? ""];
+    next[index] = value;
+    form.set("teamMembers", next);
+  };
+
+  return (
+    <fieldset className="ap-field ap-group" data-field="teamMembers">
+      <legend className="ap-label">
+        Teammate Emails <em>(at least 1)</em>
+      </legend>
+      <p className="ap-hint">Up to 3 other teammates (4 max per team).</p>
+      <div className="flex flex-col gap-2">
+        {[0, 1, 2].map((i) => (
+          <div className="flex gap-4" key={i}>
+            <label htmlFor={`team-member-${i}`} className="ap-label">
+              Partner {i + 1}
+            </label>
+            <input
+              id={`team-member-${i}`}
+              type="text"
+              className="ap-input"
+              placeholder={`Teammate ${i + 1} email`}
+              value={members[i] ?? ""}
+              onChange={(e) => setSlot(i, e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+    </fieldset>
   );
 }

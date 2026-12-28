@@ -59,7 +59,7 @@ export const LINKS = {
   notion: "#", // PLACEHOLDER: hacker guide / full schedule on Notion
   trailer: "#", // PLACEHOLDER: trailer video
   ais: "https://aisutd.org",
-  packet: "#", // PLACEHOLDER: sponsor packet PDF
+  packet: "https://drive.google.com/file/d/1ZjF2ElpP8a8qkfiMVBguuyrGay1cJZll/view?usp=sharing", // PLACEHOLDER: sponsor packet PDF
   // Add to calendar: kickoff 09:00 CST Sat → 05:00 PM CST Sun. PLACEHOLDER end time until Sunday is confirmed.
   calendar:
     "https://calendar.google.com/calendar/render?action=TEMPLATE&text=HackAI%202027&dates=20270227T150000Z/20270228T230000Z&location=ECSW%20Atrium%2C%20UT%20Dallas&details=https%3A%2F%2Fhackai.org",

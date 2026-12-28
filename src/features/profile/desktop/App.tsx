@@ -207,6 +207,47 @@ export default function App(): ReactNode {
   const firstName = formatOrFallback(user?.firstName, fallbackProfile.firstName || "NAME");
   const lastName = formatOrFallback(user?.lastName, fallbackProfile.lastName || "");
   const displayName = `${firstName} ${lastName}`.trim() || "NAME";
+  const email = formatOrFallback(user?.email, fallbackProfile.email || "EMAIL");
+
+  function joinUniqueParts(
+    parts: ReadonlyArray<string | null | undefined>,
+    fallback = "Not provided",
+  ): string {
+    const seen = new Set<string>();
+    const out: string[] = [];
+
+    for (const raw of parts) {
+      if (!raw) continue;
+      for (const chunk of raw.split(",")) {
+        const trimmed = chunk.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(trimmed);
+      }
+    }
+
+    return out.length > 0 ? out.join(", ") : fallback;
+  }
+
+  const rawDietaryNotes = application?.dietaryNotes ?? readAnswer("dietaryNotes");
+  const hasDietaryData =
+    Boolean(application?.dietaryRestrictions?.length) || Boolean(rawDietaryNotes?.trim());
+
+  const dietaryValue =
+    application == null && !hasDietaryData
+      ? "Not provided"
+      : joinUniqueParts([
+          ...(application?.dietaryRestrictions ?? []),
+          application?.dietaryNotes,
+          readAnswer("dietaryNotes"),
+        ]);
+
+  const referralValue = joinUniqueParts([
+    readAnswer("referral"),
+    readAnswer("referralOther"),
+  ]);
 
   const linkedinRaw = readAnswer("linkedin");
   const githubRaw = readAnswer("github");
@@ -312,6 +353,7 @@ export default function App(): ReactNode {
               </p>
             </section>
 
+            {/* 01 PERSONAL INFO */}
             <section
               aria-label="Personal information"
               className="flex flex-col gap-[20px] border-3 border-[#0b0812] bg-[#f8f1dc] p-[28px] text-[#0b0812] shadow-[7px_8px_0px_#0b0812]"
@@ -323,14 +365,14 @@ export default function App(): ReactNode {
               <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
                 <ReadOnlyField label="First name" value={firstName} loading={loading} />
                 <ReadOnlyField label="Last name" value={lastName || "Not provided"} loading={loading} />
-                <ReadOnlyField label="Preferred name" value={formatOrFallback(readAnswer("preferredName"))} loading={loading} />
-                <ReadOnlyField label="Phone number" value={formatOrFallback(user?.phoneNumber)} loading={loading} />
+                {/* <ReadOnlyField label="Preferred name" value={formatOrFallback(readAnswer("preferredName"))} loading={loading} />
+                <ReadOnlyField label="Phone number" value={formatOrFallback(user?.phoneNumber)} loading={loading} /> */}
                 <ReadOnlyField label="Personal email" value={formatOrFallback(user?.email, fallbackProfile.personalEmail)} loading={loading} />
                 <ReadOnlyField label="UTD email" value={formatOrFallback(user?.utdEmail, fallbackProfile.utdEmail)} loading={loading} />
                 <ReadOnlyField label="UTD NetID" value={formatOrFallback(user?.utdNetId)} loading={loading} />
                 <ReadOnlyField label="School" value={formatOrFallback(application?.school)} loading={loading} />
                 <ReadOnlyField label="Major" value={formatOrFallback(application?.major)} loading={loading} />
-                <ReadOnlyField label="Degree" value={formatOrFallback(application?.levelOfStudy)} loading={loading} />
+                {/* <ReadOnlyField label="Degree" value={formatOrFallback(application?.levelOfStudy)} loading={loading} /> */}
                 <ReadOnlyField label="Academic year" value={formatOrFallback(application?.year)} loading={loading} />
                 <ReadOnlyField label="Discord" value={formatOrFallback(user?.discordTag)} loading={loading} />
                 <ReadOnlyField label="Race" value={formatOrFallback(application?.race)} loading={loading} />
@@ -342,23 +384,70 @@ export default function App(): ReactNode {
             </section>
           </div>
 
-          <ComicPortalPass
-            displayName={displayName}
-            status={application?.status}
-            submissionWave={application?.submissionWave}
-            qrToken={application?.qrToken}
-            mealGroup={application?.mealGroup}
-            shirtSize={application?.shirtSize}
-            dietarySummary={
-              application?.dietaryRestrictions?.length
-                ? application.dietaryRestrictions.join(", ")
-                : readAnswer("dietaryNotes")
-            }
-            hasResume={Boolean(application?.resumeFileId)}
-            fallbackQrSrc={imgDemoQrDemoHackai}
-            textureUrls={[imgQrEventCheckInPass, imgQrEventCheckInPass1]}
-            logoSrc="/assets/hackai-logo-v2.png" 
-          />
+          <div className="flex flex-col gap-6">
+            <ComicPortalPass
+              displayName={displayName}
+              email={email}
+              status={application?.status}
+              submissionWave={application?.submissionWave}
+              qrToken={application?.qrToken}
+              mealGroup={application?.mealGroup}
+              shirtSize={application?.shirtSize}
+              dietarySummary={
+                application?.dietaryRestrictions?.length
+                  ? application.dietaryRestrictions.join(", ")
+                  : readAnswer("dietaryNotes")
+              }
+              hasResume={Boolean(application?.resumeFileId)}
+              fallbackQrSrc={imgDemoQrDemoHackai}
+              textureUrls={[imgQrEventCheckInPass, imgQrEventCheckInPass1]}
+              logoSrc="/portals/rb/Portal2.svg" 
+            />
+
+            {/* 02 RESUME */}
+            <section className="flex flex-col gap-[16px] border-3 border-[#0b0812] bg-[#f5cf1f] p-[22px] text-[#0b0812] shadow-[7px_8px_0px_rgba(0,0,0,0.56)]">
+              <div className="bg-[#0b0812] px-[8px] py-[5px]">
+                <p className="design-font-3 text-[10px] text-[#f5cf1f]">02 / THE PAPER TRAIL</p>
+              </div>
+              <h2 className="design-font-2 text-[32px]">RÉSUMÉ</h2>
+              <div className="flex items-start gap-[12px]">
+                <span className="design-font-2 text-[24px]">PDF</span>
+                <div>
+                  <p className="design-font-0 text-[20px]">{hasResume ? "Resume.pdf" : "No resume on file"}</p>
+                  <p className="design-font-1 text-[14px]">
+                    {hasResume
+                      ? isSubmitted
+                        ? "Submitted with your application"
+                        : "Uploaded to draft"
+                      : "Not uploaded yet"}
+                  </p>
+                </div>
+              </div>
+              {hasResume ? (
+                <a
+                  href={`/api/files/download?applicationId=${encodeURIComponent(application!.id)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn w-fit"
+                >
+                  VIEW RÉSUMÉ
+                </a>
+              ) : (
+                <a href="/apply" className="btn w-fit">
+                  UPLOAD IN APPLICATION
+                </a>
+              )}
+            </section>
+
+            {/* 03 LINKS */}
+            <section className="flex flex-col gap-[16px] border-3 border-[#0b0812] bg-[#dacdff] p-[22px] text-[#0b0812] shadow-[7px_8px_0px_#1f6fff]">
+              <p className="design-font-3 text-[10px]">03 / ELSEWHERE IN THE MULTIVERSE</p>
+              <h2 className="design-font-2 text-[32px]">FIND ME HERE</h2>
+              <ReadOnlyField label="LinkedIn" value={formatOrFallback(linkedinRaw)} href={safeExternalUrl(linkedinRaw)} loading={loading} />
+              <ReadOnlyField label="GitHub" value={formatOrFallback(githubRaw)} href={safeExternalUrl(githubRaw)} loading={loading} />
+              <ReadOnlyField label="Portfolio" value={formatOrFallback(websiteRaw)} href={safeExternalUrl(websiteRaw)} loading={loading} />
+            </section>
+          </div>
         </div>
 
         <section className="flex flex-col gap-[18px]">
@@ -423,14 +512,14 @@ export default function App(): ReactNode {
               />
               <ReadOnlyField
                 label="Dietary restrictions"
-                value={
-                  application?.dietaryRestrictions?.length
-                    ? application.dietaryRestrictions.join(", ")
-                    : formatOrFallback(readAnswer("dietaryNotes"))
-                }
+                value={dietaryValue}
                 loading={loading}
               />
-              <ReadOnlyField label="How you found us" value={formatOrFallback(readAnswer("referral"))} loading={loading} />
+              <ReadOnlyField
+                label="How you found us"
+                value={referralValue}
+                loading={loading}
+              />
               <ReadOnlyField label="Workshop topics" value={formatOrFallback(readAnswer("workshopTopic"))} loading={loading} />
               <ReadOnlyField label="Anything else" value={formatOrFallback(readAnswer("anythingElse"))} loading={loading} />
             </div>
