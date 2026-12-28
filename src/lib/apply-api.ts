@@ -50,6 +50,7 @@ export interface BackendApplication {
   mealGroup?: MealGroup | null;
   resumeFileId?: string | null;
   school?: string | null;
+  schoolchoice? : string | null;
   major?: string | null;
   year?: string | null;
   levelOfStudy?: string | null;
@@ -78,12 +79,14 @@ export interface ApplicationPayload {
   user: {
     firstName?: string;
     lastName?: string;
+    email: string;
     utdNetId: string | null;
     utdEmail: string | null;
     discordTag: string;
   };
   application: {
     school: string | null;
+    schoolchoice: string | null;
     major: string;
     year: string;
     lookingForJobs: boolean;
@@ -96,6 +99,7 @@ export interface ApplicationPayload {
     portfolioUrl: string | null;
     shirtSize: string;
     dietaryRestrictions: string[];
+    dietaryNotes: string | null;
     gender: string;
     race: string;
     resumeFileId?: string | null;

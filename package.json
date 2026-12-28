@@ -19,6 +19,7 @@
     "@prisma/orm-postgres": "^8.0.0-rc.28",
     "@prisma/orm-target-postgres": "^8.0.0-rc.28",
     "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@react-email/components": "^1.0.12",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@vercel/analytics": "^2.0.1",
@@ -30,6 +31,7 @@
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "^6.51.2",
     "svix": "^2.11.2",
     "tailwind-merge": "^3.7.3",
     "temporal-polyfill": "^1.0.9"

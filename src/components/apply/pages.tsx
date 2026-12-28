@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useContext, useState } from "react";
 import { useId, type ReactNode } from "react";
 import { Art } from "@/components/Art";
 import { EVENT } from "@/data/site";
@@ -21,6 +22,9 @@ import {
   TEAMS,
   YEARS,
   YES_NO,
+  UTD_SCHOOL,
+  SCHOOL_OPTIONS,
+  SCHOOL_OTHER
 } from "@/data/application";
 import {
   CodeWindowArt,
@@ -36,7 +40,7 @@ import {
   SparkArt,
   WorkbenchArt,
 } from "./ApplyArt";
-import { Agree, Checks, Choices, ResumeField, SelectField, TextArea, TextField } from "./fields";
+import { Agree, Checks, Choices, FormContext, ResumeField, SelectField, TextArea, TextField, TeamMembersFields } from "./fields";
 
 export type Nav = {
   go: (page: number) => void;
@@ -54,6 +58,11 @@ export type Nav = {
 
 // ── Background scenes (dark void shapes behind the cream page) ──────────
 type SceneKind = "cover" | "navy" | "maroon" | "night" | "orbit" | "done";
+
+function hasOther(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  return value.some((item) => String(item).trim().toLowerCase() === "other");
+}
 
 function Scene({ kind }: { kind: SceneKind }) {
   const gradientId = useId();
@@ -241,8 +250,15 @@ export function CoverPage({ nav }: { nav: Nav }) {
         <div className="ap-cover-copy">
           <div className="ap-cover-box">
             <h2 className="display">Take Down DR. Deadline</h2>
-            <p>Tell us a bit about yourself and your experience to see if ur a good fit to fight Dr. Deadline</p>
+            <p>Tell us a bit about yourself and your experience to see if you're a good fit to fight Dr. Deadline!</p>
           </div>
+          <p className="ap-cover-due pixel">
+            APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}
+          </p>
+          <span className="ap-cover-date pixel">{EVENT.dates} / UT DALLAS</span>
+        </div>
+        <div>&nbsp;</div>
+        <div className="ap-cover-actions">
           {nav.loadError ? (
             <>
               <p className="ap-submit-err" role="alert">
@@ -257,10 +273,10 @@ export function CoverPage({ nav }: { nav: Nav }) {
               {nav.loading ? "LOADING…" : "OPEN MY APPLICATION →"}
             </button>
           )}
-          <p className="ap-cover-due pixel">
-            APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}
-          </p>
-          <span className="ap-cover-date pixel">{EVENT.dates} / UT DALLAS</span>
+          <div className="ap-cover-disclaimer">
+            <h2 className="display">Draft &amp; Edit Rules</h2>
+            <p>Autosave runs in the background. Leave and come back to edit until the deadline.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -269,6 +285,13 @@ export function CoverPage({ nav }: { nav: Nav }) {
 
 // ── 1 · Identity ────────────────────────────────────────────────────────
 export function IdentityPage({ nav }: { nav: Nav }) {
+  const form = useContext(FormContext);
+  const [customSchoolMode, setCustomSchoolMode] = useState(false);
+
+  const currentSchool = form?.data?.school ?? "";
+  const showCustomSchool =
+    customSchoolMode || (currentSchool !== "" && currentSchool !== UTD_SCHOOL);
+  const selectValue = showCustomSchool ? SCHOOL_OTHER : currentSchool;
   return (
     <Chapter
       n={1}
@@ -296,9 +319,51 @@ export function IdentityPage({ nav }: { nav: Nav }) {
             required
             autoComplete="email"
           />
-          <TextField name="utdNetId" label="NetID" optional hint="UTD Students only" placeholder="e.g. abc123456" />
-          <TextField name="utdEmail" type="email" label="UTD email" optional hint="If applicable." placeholder="you@utdallas.edu" />
-          <TextField name="school" label="Your school" hint="Enter your university or College" placeholder="Enter your university or school" />
+          <SelectField
+            name="schoolchoice"
+            label="Your school"
+            placeholder="Select UTD or Other"
+            options={[...SCHOOL_OPTIONS]}
+            value={selectValue}
+            onChange={(next) => {
+              if (next === SCHOOL_OTHER) {
+                setCustomSchoolMode(true);
+                if (currentSchool === UTD_SCHOOL) {
+                  form?.set("school", "");
+                }
+                return;
+              }
+              setCustomSchoolMode(false);
+              form?.set("school", next);
+            }}
+            required
+          />
+
+          {showCustomSchool && (
+            <TextField
+              name="school"
+              label="University or college name"
+              placeholder="Enter your university"
+              required
+            />
+          )}
+
+          <TextField
+            name="utdNetId"
+            label="NetID"
+            optional={!showCustomSchool ? false : true}
+            hint="UTD students: AIS event attendance (past or upcoming) boosts review and meal-group priority. Verified via NetID on AIS Portal."
+            placeholder="e.g. abc123456"
+          />
+
+          <TextField
+            name="utdEmail"
+            type="email"
+            label="UTD email"
+            optional
+            hint="If applicable."
+            placeholder="you@utdallas.edu"
+          />
         </div>
       </Panel>
       <Panel tag="YOUR CORNER OF THE MULTIVERSE" tone="purple" className="ap-panel--lilac ap-shift-l">
@@ -449,6 +514,10 @@ export function StoryPage({ nav }: { nav: Nav }) {
 
 // ── 4 · Weekend ─────────────────────────────────────────────────────────
 export function WeekendPage({ nav }: { nav: Nav }) {
+  const form = useContext(FormContext);
+  const showDietaryOther = hasOther(form?.data?.dietaryRestrictions);
+  const showReferralOther = hasOther(form?.data?.referral);
+  const hasTeam = form?.data.team === "I have a team";
   return (
     <Chapter
       n={4}
@@ -464,15 +533,21 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       }
     >
       <Panel tag="YOUR CREW & KIT" tone="pow">
-        <div className="ap-cols">
-          <Choices
-            name="team"
-            label="Teams"
-            hint="Teams can have up to 4 people. Team matching is available before HackAI."
-            options={TEAMS}
-            required
-          />
-          <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+        <div className="ap-rows">
+          <div className="ap-cols">
+            <Choices
+              name="team"
+              label="Teams"
+              hint="Teams can have up to 4 people. Team matching is available before HackAI."
+              options={TEAMS}
+              required
+            />
+            <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+          </div>
+          <div>&nbsp;</div>
+          {hasTeam && (
+            <TeamMembersFields />
+          )}
         </div>
         <div className="ap-note">
           <span className="ap-note-tag pixel">TEAMS</span>
@@ -484,7 +559,23 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       </Panel>
       <Panel tag="FOOD & HOW YOU FOUND US" tone="purple" className="ap-panel--lilac ap-shift-l">
         <Checks name="dietaryRestrictions" label="Dietary restrictions" optional hint="Select all that apply." options={DIETARY} />
+        {showDietaryOther && (
+          <TextField
+            name="dietaryNotes"
+            label="Other dietary restriction"
+            required
+            placeholder="Specify your dietary restriction"
+          />
+        )}
         <Checks name="referral" label="How did you hear about this event?" required hint="Select all that apply." options={REFERRALS} />
+        {showReferralOther && (
+          <TextField
+            name="referralOther"
+            label="Other referral source"
+            required
+            placeholder="Where did you hear about HackAI?"
+          />
+        )}
       </Panel>
       <Panel tag="LAST DETAILS" tone="red" className="ap-shift-r">
         <TextField
@@ -514,7 +605,6 @@ export function WeekendPage({ nav }: { nav: Nav }) {
           </Agree>
         </div>
       </Panel>
-      <ReturnCorner className="ap-corner" />
     </Chapter>
   );
 }

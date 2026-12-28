@@ -1,13 +1,22 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-/** One fixed-size comic page, scaled as a whole so all four leaves stay square. */
-export function SquarePage({ children }: { children: ReactNode }) {
+/** Comic leaf scaled as a whole; height can exceed 900px for validation bumps. */
+export function SquarePage({
+  children,
+  height = 900,
+  className = "",
+  style,
+}: {
+  children: ReactNode;
+  height?: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
-  // Turning faces mount on demand. Measure before paint so a new face never
-  // flashes at its unscaled 900px size for one frame.
+
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -17,7 +26,19 @@ export function SquarePage({ children }: { children: ReactNode }) {
     resize();
     return () => observer.disconnect();
   }, []);
-  return <div ref={frame} className="ap-square-page">
-    <div className="ap-square-content" style={{ transform: `scale(${scale})` }}>{children}</div>
-  </div>;
+
+  return (
+    <div
+      ref={frame}
+      className={`ap-square-page ${className}`.trim()}
+      style={{ aspectRatio: `900 / ${height}`, ...style }}
+    >
+      <div
+        className="ap-square-content"
+        style={{ width: 900, height, transform: `scale(${scale})` }}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }

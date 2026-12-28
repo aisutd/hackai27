@@ -2,6 +2,7 @@
 import { db } from "../../prisma/db";
 import { ApiError, findUser, requireUser } from "./auth";
 import { parseApplicationInput, validateSubmission, type ApplicationInput } from "./application-validation";
+import { sendApplicationConfirmationEmail } from "./email";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Hackathon = NonNullable<Awaited<ReturnType<typeof getHackathon>>>;
@@ -53,49 +54,57 @@ async function assertOwnsResume(tx: Tx, input: ApplicationInput, userId: string)
 }
 
 /** What the applicant is allowed to see about their own application. */
+function serializeUser(user: UserRow) {
+  return {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    phoneNumber: user.phoneNumber,
+    utdEmail: user.utdEmail,
+    utdNetId: user.utdNetId,
+    discordTag: user.discordTag,
+  };
+}
+
+function serializeApplication(app: ApplicationRow) {
+  return {
+    id: app.id,
+    status: app.status,
+    submissionWave: app.submissionWave,
+    qrToken: app.status === "DRAFT" ? null : app.qrToken,
+    school: app.school,
+    major: app.major,
+    year: app.year,
+    graduationYear: app.graduationYear,
+    levelOfStudy: app.levelOfStudy,
+    lookingForJobs: app.lookingForJobs,
+    githubUrl: app.githubUrl,
+    linkedinUrl: app.linkedinUrl,
+    portfolioUrl: app.portfolioUrl,
+    resumeFileId: app.resumeFileId,
+    isOver18: app.isOver18,
+    agreedToTerms: app.agreedToTerms,
+    shareResumeWithSponsors: app.shareResumeWithSponsors,
+    pictureRelease: app.pictureRelease,
+    shirtSize: app.shirtSize,
+    dietaryRestrictions: app.dietaryRestrictions,
+    dietaryNotes: app.dietaryNotes,
+    emergencyContactName: app.emergencyContactName,
+    emergencyContactPhone: app.emergencyContactPhone,
+    gender: app.gender,
+    race: app.race,
+    answersJson: app.answersJson,
+    mealGroup: app.mealGroup,
+    submittedAt: app.submittedAt,
+    confirmedAt: app.confirmedAt,
+    updatedAt: app.updatedAt,
+  };
+}
+
 function serialize(user: UserRow, app: ApplicationRow) {
   return {
-    user: {
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      utdEmail: user.utdEmail,
-      utdNetId: user.utdNetId,
-      discordTag: user.discordTag,
-    },
-    application: {
-      id: app.id,
-      status: app.status,
-      submissionWave: app.submissionWave,
-      qrToken: app.status === "DRAFT" ? null : app.qrToken,
-      school: app.school,
-      major: app.major,
-      year: app.year,
-      graduationYear: app.graduationYear,
-      levelOfStudy: app.levelOfStudy,
-      lookingForJobs: app.lookingForJobs,
-      githubUrl: app.githubUrl,
-      linkedinUrl: app.linkedinUrl,
-      portfolioUrl: app.portfolioUrl,
-      resumeFileId: app.resumeFileId,
-      isOver18: app.isOver18,
-      agreedToTerms: app.agreedToTerms,
-      shareResumeWithSponsors: app.shareResumeWithSponsors,
-      pictureRelease: app.pictureRelease,
-      shirtSize: app.shirtSize,
-      dietaryRestrictions: app.dietaryRestrictions,
-      dietaryNotes: app.dietaryNotes,
-      emergencyContactName: app.emergencyContactName,
-      emergencyContactPhone: app.emergencyContactPhone,
-      gender: app.gender,
-      race: app.race,
-      answersJson: app.answersJson,
-      mealGroup: app.mealGroup,
-      submittedAt: app.submittedAt,
-      confirmedAt: app.confirmedAt,
-      updatedAt: app.updatedAt,
-    },
+    user: serializeUser(user),
+    application: serializeApplication(app),
   };
 }
 
@@ -109,8 +118,14 @@ export async function saveDraft(body: unknown) {
     let app: ApplicationRow | null = await lockDraft(tx, hackathon.id, userId);
     await assertOwnsResume(tx, input.application, userId);
 
-    if (Object.keys(input.application).length) {
-      app = await tx.orm.public.HackerApplication.where({ id: app.id }).update(input.application);
+    const mergedAnswers = mergeAnswersJson(app.answersJson, input.application.answersJson);
+    const patch = {
+      ...input.application,
+      ...(mergedAnswers !== undefined ? { answersJson: mergedAnswers } : {}),
+    };
+
+    if (Object.keys(patch).length) {
+      app = await tx.orm.public.HackerApplication.where({ id: app.id }).update(patch);
     }
     const users = tx.orm.public.User.where({ id: userId });
     const user = Object.keys(input.user).length ? await users.update(input.user) : await users.first();
@@ -120,6 +135,9 @@ export async function saveDraft(body: unknown) {
   });
 }
 
+const hasOther = (value: unknown) =>
+  Array.isArray(value) && value.some((item) => String(item).trim().toLowerCase() === "other");
+
 export async function submitApplication(body: unknown) {
   const { id: userId } = await requireUser();
   const input = parseApplicationInput(body);
@@ -127,27 +145,48 @@ export async function submitApplication(body: unknown) {
   const now = new Date();
   const submissionWave = currentWave(hackathon, now);
 
-  return db.transaction(async (tx) => {
+  const { serialized, emailContext } = await db.transaction(async (tx) => {
     const draft = await lockDraft(tx, hackathon.id, userId);
     await assertOwnsResume(tx, input.application, userId);
 
     const savedUser = await tx.orm.public.User.where({ id: userId }).first();
     if (!savedUser) throw new Error("User disappeared during submit");
 
-    // Validate what will actually be stored: the saved draft with this request's fields on top.
-    const merged = { ...draft, ...input.application };
+    const mergedAnswers: Record<string, string | string[]> = {
+      ...(mergeAnswersJson(draft.answersJson, input.application.answersJson) ?? {}),
+    };
+    const mergedDietary = input.application.dietaryRestrictions ?? draft.dietaryRestrictions ?? [];
+    const effectiveDietaryNotes = hasOther(mergedDietary)
+      ? (input.application.dietaryNotes !== undefined ? input.application.dietaryNotes : draft.dietaryNotes)
+      : null;
+
+    if (!hasOther(mergedAnswers.referral)) {
+      delete mergedAnswers.referralOther;
+    }
+
+    const merged = {
+      ...draft,
+      ...input.application,
+      dietaryRestrictions: mergedDietary,
+      dietaryNotes: effectiveDietaryNotes,
+      answersJson: mergedAnswers,
+    };
+
     validateSubmission(
       { ...savedUser, ...input.user },
       {
         ...merged,
         shirtSize: merged.shirtSize as ApplicationInput["shirtSize"],
-        dietaryRestrictions: [...merged.dietaryRestrictions],
+        dietaryRestrictions: [...mergedDietary],
       },
       merged.answersJson,
     );
 
     const app = await tx.orm.public.HackerApplication.where({ id: draft.id }).update({
       ...input.application,
+      dietaryRestrictions: mergedDietary,
+      dietaryNotes: effectiveDietaryNotes,
+      answersJson: mergedAnswers,
       status: "SUBMITTED",
       submissionWave,
       submittedAt: now,
@@ -157,8 +196,38 @@ export async function submitApplication(body: unknown) {
       : savedUser;
     if (!app || !user) throw new Error("Application disappeared during submit");
 
-    return serialize(user, app);
+    return {
+      serialized: serialize(user, app),
+      emailContext: {
+        applicationId: app.id,
+        programTitle: (hackathon as { name?: string }).name ?? hackathon.slug,
+        to: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        submissionWave: app.submissionWave,
+      },
+    };
   });
+
+  if (emailContext.to) {
+    try {
+      await sendApplicationConfirmationEmail({
+        applicationId: emailContext.applicationId,
+        to: emailContext.to,
+        firstName: emailContext.firstName,
+        lastName: emailContext.lastName,
+        programTitle: emailContext.programTitle,
+        submissionWave: emailContext.submissionWave,
+      });
+    } catch (err) {
+      console.error("Failed to send submission confirmation email:", {
+        applicationId: emailContext.applicationId,
+        err,
+      });
+    }
+  }
+
+  return serialized;
 }
 
 export async function getMyApplication() {
@@ -167,7 +236,18 @@ export async function getMyApplication() {
 
   const hackathon = await getHackathon();
   const app = await db.orm.public.HackerApplication.where({ hackathonId: hackathon.id, userId: user.id }).first();
-  return app ? serialize(user, app) : { user: null, application: null };
+  return {
+    user: {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      utdEmail: user.utdEmail,
+      utdNetId: user.utdNetId,
+      discordTag: user.discordTag,
+    },
+    application: app ? serializeApplication(app) : null,
+  } 
 }
 
 export async function respondToAcceptance(body: unknown) {
@@ -202,4 +282,17 @@ export async function respondToAcceptance(body: unknown) {
   if (!updated) throw new ApiError(409, "INVALID_STATUS", "Your application status just changed. Refresh and try again.");
 
   return serialize(user, updated);
+}
+
+function mergeAnswersJson(existing: unknown, incoming: unknown): Record<string, string | string[]> | undefined {
+  if (incoming === undefined) return undefined;
+  const base =
+    typeof existing === "object" && existing !== null && !Array.isArray(existing)
+      ? (existing as Record<string, string | string[]>)
+      : {};
+  const next =
+    typeof incoming === "object" && incoming !== null && !Array.isArray(incoming)
+      ? (incoming as Record<string, string | string[]>)
+      : {};
+  return { ...base, ...next };
 }

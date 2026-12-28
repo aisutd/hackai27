@@ -41,9 +41,9 @@ export function Hero() {
               </div>
             ) : (
               <div className="hero-due">
-                <p className="hero-due-k pixel">APPLY BY</p>
-                <p className="hero-due-date display">{FINAL.long}</p>
-                <p className="hero-due-pri pixel">PRIORITY DEADLINE · {PRIORITY.short}</p>
+                <p className="hero-due-k pixel">PRIORITY DEADLINE</p>
+                <p className="hero-due-date display">{PRIORITY.long}</p>
+                <p className="hero-due-pri pixel">APPLY BY · {FINAL.short}</p>
               </div>
             )}
             <div className="hero-date">
@@ -51,10 +51,13 @@ export function Hero() {
                 <b className="display">FREE</b>
                 <span>UT DALLAS ECSW</span>
               </div>
+              <Link href="#schedule">
               <div className="hero-date-r">
                 <b className="display">27–28</b>
                 <span className="pixel">FEB {EVENT.year}</span>
               </div>
+              </Link>
+              
             </div>
             <ApplyBurst />
           </aside>

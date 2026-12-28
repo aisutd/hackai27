@@ -207,6 +207,48 @@ export default function App(): ReactNode {
   const firstName = formatOrFallback(user?.firstName, fallbackProfile.firstName || "NAME");
   const lastName = formatOrFallback(user?.lastName, fallbackProfile.lastName || "");
   const displayName = `${firstName} ${lastName}`.trim() || "NAME";
+  const email = formatOrFallback(user?.email, fallbackProfile.email || "EMAIL");
+
+  function joinUniqueParts(
+    parts: ReadonlyArray<string | null | undefined>,
+    fallback = "Not provided",
+  ): string {
+    const seen = new Set<string>();
+    const out: string[] = [];
+
+    for (const raw of parts) {
+      if (!raw) continue;
+      for (const chunk of raw.split(",")) {
+        const trimmed = chunk.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(trimmed);
+      }
+    }
+
+    return out.length > 0 ? out.join(", ") : fallback;
+  }
+
+  const rawDietaryNotes = application?.dietaryNotes ?? readAnswer("dietaryNotes");
+  const hasDietaryData =
+    Boolean(application?.dietaryRestrictions?.length) || Boolean(rawDietaryNotes?.trim());
+
+  const dietaryValue =
+    application == null && !hasDietaryData
+      ? "Not provided"
+      : joinUniqueParts([
+          ...(application?.dietaryRestrictions ?? []),
+          application?.dietaryNotes,
+          readAnswer("dietaryNotes"),
+        ]);
+
+  const referralValue = joinUniqueParts([
+    readAnswer("referral"),
+    readAnswer("referralOther"),
+  ]);
+
 
   const linkedinRaw = readAnswer("linkedin");
   const githubRaw = readAnswer("github");
@@ -308,6 +350,7 @@ export default function App(): ReactNode {
 
         <ComicPortalPass
           displayName={displayName}
+          email={email}
           status={application?.status}
           submissionWave={application?.submissionWave}
           qrToken={application?.qrToken}
@@ -331,14 +374,14 @@ export default function App(): ReactNode {
           <div className="flex flex-col gap-[16px]">
             <ReadOnlyField label="First name" value={firstName} loading={loading} />
             <ReadOnlyField label="Last name" value={lastName || "Not provided"} loading={loading} />
-            <ReadOnlyField label="Preferred name" value={formatOrFallback(readAnswer("preferredName"))} loading={loading} />
-            <ReadOnlyField label="Phone number" value={formatOrFallback(user?.phoneNumber)} loading={loading} />
+            {/* <ReadOnlyField label="Preferred name" value={formatOrFallback(readAnswer("preferredName"))} loading={loading} />
+            <ReadOnlyField label="Phone number" value={formatOrFallback(user?.phoneNumber)} loading={loading} /> */}
             <ReadOnlyField label="Personal email" value={formatOrFallback(user?.email, fallbackProfile.personalEmail)} loading={loading} />
             <ReadOnlyField label="UTD email" value={formatOrFallback(user?.utdEmail, fallbackProfile.utdEmail)} loading={loading} />
             <ReadOnlyField label="UTD NetID" value={formatOrFallback(user?.utdNetId)} loading={loading} />
             <ReadOnlyField label="School" value={formatOrFallback(application?.school)} loading={loading} />
             <ReadOnlyField label="Major" value={formatOrFallback(application?.major)} loading={loading} />
-            <ReadOnlyField label="Degree" value={formatOrFallback(application?.levelOfStudy)} loading={loading} />
+            {/* <ReadOnlyField label="Degree" value={formatOrFallback(application?.levelOfStudy)} loading={loading} /> */}
             <ReadOnlyField label="Academic year" value={formatOrFallback(application?.year)} loading={loading} />
             <ReadOnlyField label="Discord" value={formatOrFallback(user?.discordTag)} loading={loading} />
             <ReadOnlyField label="Race" value={formatOrFallback(application?.race)} loading={loading} />
