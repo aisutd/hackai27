@@ -53,49 +53,57 @@ async function assertOwnsResume(tx: Tx, input: ApplicationInput, userId: string)
 }
 
 /** What the applicant is allowed to see about their own application. */
+function serializeUser(user: UserRow) {
+  return {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    phoneNumber: user.phoneNumber,
+    utdEmail: user.utdEmail,
+    utdNetId: user.utdNetId,
+    discordTag: user.discordTag,
+  };
+}
+
+function serializeApplication(app: ApplicationRow) {
+  return {
+    id: app.id,
+    status: app.status,
+    submissionWave: app.submissionWave,
+    qrToken: app.status === "DRAFT" ? null : app.qrToken,
+    school: app.school,
+    major: app.major,
+    year: app.year,
+    graduationYear: app.graduationYear,
+    levelOfStudy: app.levelOfStudy,
+    lookingForJobs: app.lookingForJobs,
+    githubUrl: app.githubUrl,
+    linkedinUrl: app.linkedinUrl,
+    portfolioUrl: app.portfolioUrl,
+    resumeFileId: app.resumeFileId,
+    isOver18: app.isOver18,
+    agreedToTerms: app.agreedToTerms,
+    shareResumeWithSponsors: app.shareResumeWithSponsors,
+    pictureRelease: app.pictureRelease,
+    shirtSize: app.shirtSize,
+    dietaryRestrictions: app.dietaryRestrictions,
+    dietaryNotes: app.dietaryNotes,
+    emergencyContactName: app.emergencyContactName,
+    emergencyContactPhone: app.emergencyContactPhone,
+    gender: app.gender,
+    race: app.race,
+    answersJson: app.answersJson,
+    mealGroup: app.mealGroup,
+    submittedAt: app.submittedAt,
+    confirmedAt: app.confirmedAt,
+    updatedAt: app.updatedAt,
+  };
+}
+
 function serialize(user: UserRow, app: ApplicationRow) {
   return {
-    user: {
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      utdEmail: user.utdEmail,
-      utdNetId: user.utdNetId,
-      discordTag: user.discordTag,
-    },
-    application: {
-      id: app.id,
-      status: app.status,
-      submissionWave: app.submissionWave,
-      qrToken: app.status === "DRAFT" ? null : app.qrToken,
-      school: app.school,
-      major: app.major,
-      year: app.year,
-      graduationYear: app.graduationYear,
-      levelOfStudy: app.levelOfStudy,
-      lookingForJobs: app.lookingForJobs,
-      githubUrl: app.githubUrl,
-      linkedinUrl: app.linkedinUrl,
-      portfolioUrl: app.portfolioUrl,
-      resumeFileId: app.resumeFileId,
-      isOver18: app.isOver18,
-      agreedToTerms: app.agreedToTerms,
-      shareResumeWithSponsors: app.shareResumeWithSponsors,
-      pictureRelease: app.pictureRelease,
-      shirtSize: app.shirtSize,
-      dietaryRestrictions: app.dietaryRestrictions,
-      dietaryNotes: app.dietaryNotes,
-      emergencyContactName: app.emergencyContactName,
-      emergencyContactPhone: app.emergencyContactPhone,
-      gender: app.gender,
-      race: app.race,
-      answersJson: app.answersJson,
-      mealGroup: app.mealGroup,
-      submittedAt: app.submittedAt,
-      confirmedAt: app.confirmedAt,
-      updatedAt: app.updatedAt,
-    },
+    user: serializeUser(user),
+    application: serializeApplication(app),
   };
 }
 
@@ -191,14 +199,24 @@ export async function submitApplication(body: unknown) {
   });
 }
 
-
 export async function getMyApplication() {
   const user = await findUser();
   if (!user) return { user: null, application: null };
 
   const hackathon = await getHackathon();
   const app = await db.orm.public.HackerApplication.where({ hackathonId: hackathon.id, userId: user.id }).first();
-  return app ? serialize(user, app) : { user: null, application: null };
+  return {
+    user: {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      utdEmail: user.utdEmail,
+      utdNetId: user.utdNetId,
+      discordTag: user.discordTag,
+    },
+    application: app ? serializeApplication(app) : null,
+  } 
 }
 
 export async function respondToAcceptance(body: unknown) {

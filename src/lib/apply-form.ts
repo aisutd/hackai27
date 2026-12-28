@@ -30,6 +30,7 @@ export function toPayload(d: Application): ApplicationPayload {
       // Left out while blank so a half-filled draft doesn't erase the account's name.
       firstName: d.firstName.trim() || undefined,
       lastName: d.lastName.trim() || undefined,
+      email: d.email.trim(),
       utdNetId: d.utdNetId.trim() || null,
       utdEmail: d.utdEmail.trim() || null,
       discordTag: d.discordTag.trim(),
@@ -97,7 +98,7 @@ export function fromResponse({ user, application }: MyApplicationResponse): Appl
   return {
     firstName: user.firstName,
     lastName: user.lastName,
-    email: text("contactEmail") || user.email,
+    email: user.email || text("contactEmail"),
     utdNetId: user.utdNetId ?? "",
     utdEmail: user.utdEmail ?? "",
     school: application.school ?? "",

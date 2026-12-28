@@ -78,6 +78,7 @@ export interface ApplicationPayload {
   user: {
     firstName?: string;
     lastName?: string;
+    email: string;
     utdNetId: string | null;
     utdEmail: string | null;
     discordTag: string;

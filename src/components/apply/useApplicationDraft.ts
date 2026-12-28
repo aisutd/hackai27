@@ -42,9 +42,17 @@ export function useApplicationDraft() {
         const app = res.application;
         const name = app?.resumeFileId ? await fetchResumeName(app.id).catch(() => "Resume on file") : null;
         if (controller.signal.aborted) return;
+
+        const hydrated = fromResponse(res);
+        const accountEmail = res.user?.email?.trim() ?? "";
+
         applicationId.current = app?.id ?? null;
-        latest.current = fromResponse(res);
-        setData(latest.current);
+        latest.current = {
+          ...hydrated,
+          // Autofill account email for new drafts or records with a blank personal email.
+          email: hydrated.email.trim() || accountEmail,
+        };
+        setData({ ...latest.current });
         setResumeName(name);
         setSubmitted(!!app && app.status !== "DRAFT");
         setLoading(false);
@@ -67,7 +75,7 @@ export function useApplicationDraft() {
   const set = useCallback(<K extends keyof Application>(key: K, value: Application[K]) => {
     latest.current = { ...latest.current, [key]: value };
     dirty.current = true;
-    setData(latest.current);
+    setData({ ...latest.current });
   }, []);
 
   /** Runs requests one at a time, so an older save can't land after a newer one. */
@@ -126,7 +134,8 @@ export function useApplicationDraft() {
   const submit = useCallback(
     () =>
       enqueue(async () => {
-        await submitApplicationRequest(toPayload(latest.current));
+        const res = await submitApplicationRequest(toPayload(latest.current));
+        applicationId.current = res.application?.id ?? applicationId.current;
         dirty.current = false;
         setSubmitted(true);
       }),

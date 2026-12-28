@@ -11,11 +11,14 @@ type ShirtSize = (typeof SHIRT_SIZES)[number];
 export type UserInput = {
   firstName?: string;
   lastName?: string;
+  email?: string;
   phoneNumber?: string | null;
   utdEmail?: string | null;
   utdNetId?: string | null;
   discordTag?: string | null;
 };
+
+export type AnswerValue = string | string[] | null;
 
 export type ApplicationInput = {
   school?: string | null;
@@ -39,7 +42,7 @@ export type ApplicationInput = {
   emergencyContactPhone?: string | null;
   gender?: string | null;
   race?: string | null;
-  answersJson?: Record<string, string | string[]>;
+  answersJson?: Record<string, AnswerValue>;
 };
 
 const SHORT_MAX = 300;
@@ -47,6 +50,20 @@ const LONG_MAX = 5000;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function hasOther(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  return value.some((item) => {
+    if (typeof item !== "string") return false;
+    const normalized = item.trim().toLowerCase();
+    return (
+      normalized === "other" ||
+      normalized.startsWith("other ") ||
+      normalized.startsWith("other:") ||
+      normalized.startsWith("other -")
+    );
+  });
+}
 
 /**
  * Reads `{ user, application }` from a request body (the shape ApplicationBook's toPayload builds).
@@ -91,7 +108,9 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
     return undefined;
   }
 
-  function bool(key: "lookingForJobs" | "isOver18" | "agreedToTerms" | "shareResumeWithSponsors" | "pictureRelease") {
+  function bool(
+    key: "lookingForJobs" | "isOver18" | "agreedToTerms" | "shareResumeWithSponsors" | "pictureRelease",
+  ) {
     const v = (a as Obj)[key];
     if (v === undefined) return;
     if (typeof v === "boolean") application[key] = v;
@@ -108,8 +127,15 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
   }
 
   for (const key of [
-    "school", "major", "year", "levelOfStudy", "resumeFileId",
-    "emergencyContactName", "emergencyContactPhone", "gender", "race",
+    "school",
+    "major",
+    "year",
+    "levelOfStudy",
+    "resumeFileId",
+    "emergencyContactName",
+    "emergencyContactPhone",
+    "gender",
+    "race",
   ] as const) {
     const v = text(a, key);
     if (v !== undefined) application[key] = v;
@@ -144,8 +170,8 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
 
   if (a.dietaryRestrictions !== undefined) {
     const d = a.dietaryRestrictions;
-    if (Array.isArray(d) && d.length <= 50 && d.every((x) => typeof x === "string" && x.length <= SHORT_MAX)) {
-      application.dietaryRestrictions = d as string[];
+    if (Array.isArray(d) && d.length <= 50 && d.every((x) => typeof x === "string" && x.trim().length <= SHORT_MAX)) {
+      application.dietaryRestrictions = d.map((x) => x.trim()).filter(Boolean);
     } else errors.dietaryRestrictions = "Must be a list of text values.";
   }
 
@@ -156,11 +182,19 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
       Object.keys(answers).length <= 100 &&
       Object.values(answers).every(
         (x) =>
+          x === null ||
           (typeof x === "string" && x.length <= LONG_MAX) ||
-          (Array.isArray(x) && x.length <= 50 && x.every((i) => typeof i === "string" && i.length <= SHORT_MAX)),
+          (Array.isArray(x) && x.length <= 50 && x.every((i) => typeof i === "string" && i.trim().length <= SHORT_MAX)),
       );
-    if (valid) application.answersJson = answers as ApplicationInput["answersJson"];
-    else errors.answersJson = `Answers must be text (up to ${LONG_MAX} characters) or lists of text.`;
+    if (valid) {
+      const normalized: Record<string, AnswerValue> = {};
+      for (const [k, v] of Object.entries(answers)) {
+        normalized[k] = Array.isArray(v) ? v.map((i) => i.trim()).filter(Boolean) : (v as AnswerValue);
+      }
+      application.answersJson = normalized;
+    } else {
+      errors.answersJson = `Answers must be text (up to ${LONG_MAX} characters), null, or lists of text.`;
+    }
   }
 
   if (Object.keys(errors).length) {
@@ -173,12 +207,19 @@ export function parseApplicationInput(body: unknown): { user: UserInput; applica
  * Checks a complete application before it becomes SUBMITTED.
  * Required fields mirror REQUIRED in src/data/application.ts, plus the resume when RESUME_REQUIRED.
  */
-export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, "answersJson">, answersJson: unknown) {
+export function validateSubmission(
+  user: UserInput,
+  app: Omit<ApplicationInput, "answersJson">,
+  answersJson: unknown,
+) {
   const answers = isObj(answersJson) ? answersJson : {};
   const errors: Record<string, string> = {};
 
   const need = (key: string, value: unknown) => {
-    const empty = value == null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length);
+    const empty =
+      value == null ||
+      (typeof value === "string" && !value.trim()) ||
+      (Array.isArray(value) && value.filter((v) => typeof v === "string" && v.trim()).length === 0);
     if (empty) errors[key] = "Required.";
   };
 
@@ -190,8 +231,7 @@ export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, 
   need("race", app.race);
   need("gender", app.gender);
   need("shirtSize", app.shirtSize);
-  const hasOther = (value: unknown) =>
-    Array.isArray(value) && value.some((item) => String(item).trim().toLowerCase() === "other");
+
   if (hasOther(app.dietaryRestrictions)) {
     need("dietaryNotes", app.dietaryNotes);
   }
@@ -205,14 +245,16 @@ export function validateSubmission(user: UserInput, app: Omit<ApplicationInput, 
   if (answers.team === "I have a team" && teamMembers.length === 0) {
     errors.teamMembers = "Add at least one teammate.";
   }
-  
+
   if (RESUME_REQUIRED) need("resumeFileId", app.resumeFileId);
   for (const key of ["aiExperience", "hackathonsAttended", "spark", "aiInterest", "superpower", "team", "referral"]) {
     need(key, answers[key]);
   }
   for (const key of ["spark", "aiInterest", "superpower"]) {
     const v = answers[key];
-    if (typeof v === "string" && v.length > ESSAY_MAX) errors[key] = `Must be ${ESSAY_MAX} characters or fewer.`;
+    if (typeof v === "string" && v.trim().length > ESSAY_MAX) {
+      errors[key] = `Must be ${ESSAY_MAX} characters or fewer.`;
+    }
   }
   if (!app.isOver18) errors.isOver18 = "You must be 18 or older.";
   if (!app.agreedToTerms) errors.agreedToTerms = "You must agree to the terms.";

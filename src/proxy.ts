@@ -3,6 +3,15 @@ import { NextResponse } from "next/server";
 
 const STAFF_ROLES = new Set(["ADMIN", "ORGANIZER"]);
 
+function isProtectedUserPath(pathname: string): boolean {
+  return (
+    pathname === "/apply" ||
+    pathname.startsWith("/apply/") ||
+    pathname === "/profile" ||
+    pathname.startsWith("/profile/")
+  );
+}
+
 function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
@@ -14,6 +23,16 @@ function isAdminApiPath(pathname: string): boolean {
 export default clerkMiddleware(
   async (auth, req) => {
     const { pathname, search } = req.nextUrl;
+
+     if (isProtectedUserPath(pathname)) {
+      const { userId } = await auth();
+      if (!userId) {
+        const loginUrl = new URL("/login", req.url);
+        loginUrl.searchParams.set("redirect_url", `${pathname}${search}`);
+        return NextResponse.redirect(loginUrl);
+      }
+      return;
+    }
 
     if (!isAdminPath(pathname) && !isAdminApiPath(pathname)) {
       return;
