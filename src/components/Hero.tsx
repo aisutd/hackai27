@@ -51,10 +51,13 @@ export function Hero() {
                 <b className="display">FREE</b>
                 <span>UT DALLAS ECSW</span>
               </div>
+              <Link href="#schedule">
               <div className="hero-date-r">
                 <b className="display">27–28</b>
                 <span className="pixel">FEB {EVENT.year}</span>
               </div>
+              </Link>
+              
             </div>
             <ApplyBurst />
           </aside>
