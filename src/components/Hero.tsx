@@ -41,9 +41,9 @@ export function Hero() {
               </div>
             ) : (
               <div className="hero-due">
-                <p className="hero-due-k pixel">APPLY BY</p>
-                <p className="hero-due-date display">{FINAL.long}</p>
-                <p className="hero-due-pri pixel">PRIORITY DEADLINE · {PRIORITY.short}</p>
+                <p className="hero-due-k pixel">PRIORITY DEADLINE</p>
+                <p className="hero-due-date display">{PRIORITY.long}</p>
+                <p className="hero-due-pri pixel">APPLY BY · {FINAL.short}</p>
               </div>
             )}
             <div className="hero-date">
