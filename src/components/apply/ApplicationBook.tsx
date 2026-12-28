@@ -17,6 +17,7 @@ const AUTOSAVE_MS = 1000;
 const SLIDE_MS = 280;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SPREAD_QUERY = "(min-width: 1100px)";
+
 function subscribeSpread(callback: () => void) {
   const media = window.matchMedia(SPREAD_QUERY);
   media.addEventListener("change", callback);
@@ -24,10 +25,11 @@ function subscribeSpread(callback: () => void) {
 }
 const spreadSnapshot = () => window.matchMedia(SPREAD_QUERY).matches;
 const serverSnapshot = () => false;
-const spreadStart = (page: number) => page >= 1 && page <= LAST ? (page <= 2 ? 1 : 3) : page;
+const spreadStart = (page: number) => (page >= 1 && page <= LAST ? (page <= 2 ? 1 : 3) : page);
 
 type Turn = { from: number; to: number; dir: "next" | "prev"; quick?: boolean };
 type Errors = FormApi["errors"];
+type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
 /** Messages for one page's required fields that are still empty or invalid. */
 function check(page: number, data: Application, resume: string | null): Errors {
@@ -53,11 +55,62 @@ function check(page: number, data: Application, resume: string | null): Errors {
   return errs;
 }
 
-/**
- * The application as a comic book: cover, four chapters, and a "submitted" page.
- * Turning forward lifts the current page off its left edge and flips it over;
- * turning back flips the previous page back on top. Reduced motion swaps instantly.
- */
+function formatTime(date: Date) {
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export function SaveStamp({
+  status,
+  locked,
+  savedAt,
+  onRetry,
+}: {
+  status: SaveStatus;
+  locked: boolean;
+  savedAt: Date | null;
+  onRetry?: () => void;
+}) {
+  if (locked) {
+    return (
+      <span className="ap-save-stamp ap-save-stamp--locked pixel" role="status" aria-live="polite">
+        SUBMITTED
+      </span>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <button
+        type="button"
+        className="ap-save-stamp ap-save-stamp--error pixel"
+        role="alert"
+        onClick={onRetry}
+      >
+        SAVE FAILED · RETRY
+      </button>
+    );
+  }
+
+  const label =
+    status === "saving"
+      ? "SAVING…"
+      : status === "dirty"
+        ? "UNSAVED CHANGES"
+        : savedAt
+          ? `SAVED ${formatTime(savedAt)}`
+          : "DRAFT READY";
+
+  return (
+    <span
+      className={`ap-save-stamp ap-save-stamp--${status} pixel`}
+      role="status"
+      aria-live="polite"
+    >
+      {label}
+    </span>
+  );
+}
+
 export function ApplicationBook() {
   const spread = useSyncExternalStore(subscribeSpread, spreadSnapshot, serverSnapshot);
   const draft = useApplicationDraft();
@@ -70,13 +123,27 @@ export function ApplicationBook() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [coverPose, setCoverPose] = useState<"center" | "right" | "left">("center");
   const [positioning, setPositioning] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+
   const bookRef = useRef<HTMLDivElement>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
   const recenterAfterTurn = useRef(false);
   const returnTurns = useRef<Turn[]>([]);
   const turnTimer = useRef<number | undefined>(undefined);
+  const savedTimer = useRef<number | undefined>(undefined);
+  const saveInFlight = useRef(0);
+  const initialized = useRef(false);
+
   const currentPage = locked ? DONE : spread ? spreadStart(page) : page;
-  useEffect(() => () => window.clearTimeout(turnTimer.current), []);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(turnTimer.current);
+      window.clearTimeout(savedTimer.current);
+    };
+  }, []);
+
   useLayoutEffect(() => {
     if (!spread) return;
     const shell = bookRef.current?.closest<HTMLElement>(".ap-shell");
@@ -122,7 +189,6 @@ export function ApplicationBook() {
     [setResume, clearError],
   );
 
-  /** Move focus to the new page's heading so screen readers announce the page change. */
   const focusHeading = useCallback(() => {
     bookRef.current?.querySelector<HTMLElement>(".ap-base h1")?.focus({ preventScroll: true });
   }, []);
@@ -149,25 +215,43 @@ export function ApplicationBook() {
       }, SLIDE_MS);
       return;
     }
-    // Next frame: the settled page has replaced the turning leaf by then.
     requestAnimationFrame(focusHeading);
   }, [focusHeading]);
 
   /** Saves in the background; a rejected save is shown on whichever page the reader is on. */
   const autosave = useCallback(() => {
-    save().catch((err) => {
-      const errs = toFormErrors(err);
-      setErrors((e) => ({ ...e, ...errs }));
-      setSubmitError(describeServerErrors(err, "Your answers couldn't be saved."));
-    });
+    saveInFlight.current += 1;
+    setSaveStatus("saving");
+    window.clearTimeout(savedTimer.current);
+
+    save()
+      .then(() => {
+        saveInFlight.current -= 1;
+        if (saveInFlight.current > 0) return;
+        setSaveStatus("saved");
+        savedTimer.current = window.setTimeout(() => setSaveStatus("idle"), 2500);
+        setSaveStatus("saved");
+        setSavedAt(new Date());
+      })
+      .catch((err) => {
+        saveInFlight.current -= 1;
+        setSaveStatus("error");
+        const errs = toFormErrors(err);
+        setErrors((e) => ({ ...e, ...errs }));
+        setSubmitError(describeServerErrors(err, "Your answers couldn't be saved."));
+      });
   }, [save]);
 
-  // Also save once typing pauses, so a refresh doesn't lose the page being filled in.
-  // save() does nothing unless an answer has changed.
   useEffect(() => {
+    if (draft.loading || locked) return;
+    if (!initialized.current) {
+      initialized.current = true;
+      return;
+    }
+    setSaveStatus((s) => (s === "saving" ? s : "dirty"));
     const timer = window.setTimeout(autosave, AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
-  }, [data, autosave]);
+  }, [data, draft.loading, locked, autosave]);
 
   const go = useCallback(
     (to: number) => {
@@ -175,7 +259,7 @@ export function ApplicationBook() {
       if (turn || positioning || to === currentPage || to < 0 || to > DONE) return;
       setErrors({});
       setSubmitError(null);
-      if (currentPage > 0 && currentPage < DONE && to !== DONE) autosave();
+      if (!locked && currentPage > 0 && currentPage < DONE && to !== DONE) autosave();
       const navH = document.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 0;
       const top = bookRef.current ? bookRef.current.getBoundingClientRect().top + window.scrollY - navH - 16 : 0;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -189,7 +273,7 @@ export function ApplicationBook() {
       if (returning) {
         const stops = spread ? [3, 1, 0] : [4, 3, 2, 1, 0];
         let from = currentPage;
-        const sequence: Turn[] = stops.filter(p => p < currentPage).map(p => {
+        const sequence: Turn[] = stops.filter((p) => p < currentPage).map((p) => {
           const step: Turn = { from, to: p, dir: "prev", quick: true };
           from = p;
           return step;
@@ -205,7 +289,6 @@ export function ApplicationBook() {
         setTurn({ from: currentPage, to, dir: to > currentPage ? "next" : "prev", quick });
         setPage(to);
         if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
-        // animationend is the normal exit; this covers a tab hidden mid-turn.
         turnTimer.current = window.setTimeout(finishTurn, (quick ? 180 : TURN_MS) + 200);
       };
       if (spread && currentPage === 0) {
@@ -222,7 +305,7 @@ export function ApplicationBook() {
         beginTurn();
       }
     },
-    [turn, positioning, currentPage, spread, finishTurn, focusHeading, autosave],
+    [turn, positioning, currentPage, locked, spread, finishTurn, focusHeading, autosave],
   );
 
   const submit = useCallback(async () => {
@@ -237,7 +320,6 @@ export function ApplicationBook() {
       go(DONE);
     } catch (err) {
       const errs = toFormErrors(err);
-      // Turn to the earliest page with a problem. go() clears errors, so set them after.
       const page = [1, 2, 3, 4].find((p) => (REQUIRED[p] ?? []).some((key) => key in errs) || (p === 2 && errs.resume));
       if (page) go(page);
       setErrors(errs);
@@ -249,12 +331,12 @@ export function ApplicationBook() {
 
   const next = useCallback(() => {
     if (turn || positioning || submitting || resumeBusy) return;
-    const errs = spread && currentPage > 0 && currentPage < DONE
-      ? { ...check(currentPage, data, resumeName), ...check(currentPage + 1, data, resumeName) }
-      : check(currentPage, data, resumeName);
+    const errs =
+      spread && currentPage > 0 && currentPage < DONE
+        ? { ...check(currentPage, data, resumeName), ...check(currentPage + 1, data, resumeName) }
+        : check(currentPage, data, resumeName);
     if (Object.keys(errs).length) {
       setErrors(errs);
-      // Bring the first problem into view and focus its control.
       requestAnimationFrame(() => {
         const first = Object.keys(errs)[0];
         const field = bookRef.current?.querySelector<HTMLElement>(`.ap-base [data-field="${first}"]`);
@@ -283,6 +365,7 @@ export function ApplicationBook() {
     retryLoad: draft.retryLoad,
     locked,
   };
+
   const render = (p: number): ReactNode => {
     switch (p) {
       case 0:
@@ -302,67 +385,135 @@ export function ApplicationBook() {
 
   const SPREAD_PAGE_H = 1040;
 
-const renderView = (p: number) => {
-  if (!spread) return render(p);
-  if (p === 0 || p === DONE) {
+  const renderView = (p: number) => {
+    if (!spread) return render(p);
+    if (p === 0 || p === DONE) {
+      return (
+        <div className={`ap-closed ap-closed--${coverPose}`}>
+          <SquarePage height={SPREAD_PAGE_H}>{render(p)}</SquarePage>
+        </div>
+      );
+    }
+    const first = spreadStart(p);
     return (
-      <div className={`ap-closed ap-closed--${coverPose}`}>
-        <SquarePage height={SPREAD_PAGE_H}>{render(p)}</SquarePage>
+      <div className="ap-spread" role="group" aria-label={`Application pages ${first} and ${first + 1}`}>
+        <SquarePage height={SPREAD_PAGE_H}>{render(first)}</SquarePage>
+        <SquarePage height={SPREAD_PAGE_H}>{render(first + 1)}</SquarePage>
+        <div className="ap-binding" aria-hidden="true" />
       </div>
     );
-  }
-  const first = spreadStart(p);
-  return (
-    <div className="ap-spread" role="group" aria-label={`Application pages ${first} and ${first + 1}`}>
-      <SquarePage height={SPREAD_PAGE_H}>{render(first)}</SquarePage>
-      <SquarePage height={SPREAD_PAGE_H}>{render(first + 1)}</SquarePage>
-      <div className="ap-binding" aria-hidden="true" />
-    </div>
-  );
-};
+  };
 
-  // During a forward turn the next page waits underneath; during a backward turn the page
-  // being left stays underneath while the previous one flips back over it.
   const basePage = turn ? (turn.dir === "next" || spread ? turn.to : turn.from) : currentPage;
   const leafPage = turn ? (turn.dir === "next" ? turn.from : turn.to) : null;
 
   return (
     <FormContext.Provider value={form}>
-      <div ref={bookRef} className={`ap-book ${spread ? "ap-book--spread" : ""} ${turn ? `is-turning is-turning--${turn.dir}` : ""} ${turn?.quick ? "is-returning" : ""} ${turn?.from === 0 ? "is-opening" : ""}`} aria-busy={!!turn || positioning || submitting}>
-        <form className="ap-base" noValidate onSubmit={(e) => e.preventDefault()} inert={positioning || (!!turn && spread) || turn?.dir === "prev" || undefined}>
+      <div
+        ref={bookRef}
+        className={`ap-book ${spread ? "ap-book--spread" : ""} ${turn ? `is-turning is-turning--${turn.dir}` : ""} ${turn?.quick ? "is-returning" : ""} ${turn?.from === 0 ? "is-opening" : ""}`}
+        aria-busy={!!turn || positioning || submitting}
+      >
+        {currentPage > 0 && currentPage < DONE && (
+          <div className="ap-save-float">
+            <SaveStamp savedAt={savedAt} status={saveStatus} locked={locked} />
+          </div>
+        )}
+        <form
+          className="ap-base"
+          noValidate
+          onSubmit={(e) => e.preventDefault()}
+          inert={positioning || (!!turn && spread) || turn?.dir === "prev" || undefined}
+        >
           {renderView(basePage)}
         </form>
-        {spread && turn && <div className="ap-spread-turn-layer" aria-hidden="true" inert>
-          {turn.dir === "next" && turn.from > 0 && <div className="ap-stationary ap-stationary--left"><SquarePage>{render(turn.from)}</SquarePage></div>}
-          {turn.dir === "prev" && turn.from < DONE && <div className="ap-stationary ap-stationary--right"><SquarePage>{render(turn.from + 1)}</SquarePage></div>}
-          <div key={`${turn.from}-${turn.to}`} className={`ap-turning-square ap-turning-square--${turn.dir}`} onAnimationEnd={e => e.target === e.currentTarget && finishTurn()}>
-            <div className="ap-square-face"><SquarePage>{render(turn.dir === "next" ? (turn.from === 0 ? 0 : turn.from + 1) : (turn.to === 0 ? 0 : turn.to + 1))}</SquarePage></div>
-            <div className="ap-square-face ap-square-face--back"><SquarePage>{render(turn.dir === "next" ? turn.to : turn.from)}</SquarePage></div>
+        {spread && turn && (
+          <div className="ap-spread-turn-layer" aria-hidden="true" inert>
+            {turn.dir === "next" && turn.from > 0 && (
+              <div className="ap-stationary ap-stationary--left">
+                <SquarePage>{render(turn.from)}</SquarePage>
+              </div>
+            )}
+            {turn.dir === "prev" && turn.from < DONE && (
+              <div className="ap-stationary ap-stationary--right">
+                <SquarePage>{render(turn.from + 1)}</SquarePage>
+              </div>
+            )}
+            <div
+              key={`${turn.from}-${turn.to}`}
+              className={`ap-turning-square ap-turning-square--${turn.dir}`}
+              onAnimationEnd={(e) => e.target === e.currentTarget && finishTurn()}
+            >
+              <div className="ap-square-face">
+                <SquarePage>{render(turn.dir === "next" ? (turn.from === 0 ? 0 : turn.from + 1) : turn.to === 0 ? 0 : turn.to + 1)}</SquarePage>
+              </div>
+              <div className="ap-square-face ap-square-face--back">
+                <SquarePage>{render(turn.dir === "next" ? turn.to : turn.from)}</SquarePage>
+              </div>
+            </div>
           </div>
-        </div>}
+        )}
         {!spread && turn && leafPage !== null && (
-          <div key={`${turn.from}-${turn.to}`} className={`ap-leaf ap-leaf--${turn.dir}`} inert onAnimationEnd={(e) => e.target === e.currentTarget && finishTurn()}>
+          <div
+            key={`${turn.from}-${turn.to}`}
+            className={`ap-leaf ap-leaf--${turn.dir}`}
+            inert
+            onAnimationEnd={(e) => e.target === e.currentTarget && finishTurn()}
+          >
             <div className="ap-face ap-face--front">{render(leafPage)}</div>
             <div className="ap-face ap-face--back" aria-hidden />
           </div>
         )}
-        {spread && currentPage > 0 && currentPage < DONE && <nav className="ap-spread-nav" aria-label="Application book navigation">
-          <button type="button" className="ap-book-arrow" onClick={() => go(currentPage === 1 ? 0 : 1)} disabled={!!turn || positioning || submitting} aria-label={currentPage === 1 ? "Close book and return to cover" : "Previous spread: pages 1 and 2"}>
-            <ReturnCorner className="ap-book-corner-art" />
-          </button>
-          <span className="sr-only" aria-live="polite">Pages {currentPage} and {currentPage + 1} of 4</span>
-          <button type="button" className="ap-book-arrow ap-book-arrow--next" onClick={next} disabled={!!turn || positioning || submitting} aria-label={currentPage === 1 ? "Next spread: pages 3 and 4" : "Submit application"}>
-            <ReturnCorner className="ap-book-corner-art" />
-          </button>
-          {submitError && <p className="ap-submit-err" role="alert">{submitError}</p>}
-        </nav>}
+        {spread && currentPage > 0 && currentPage < DONE && (
+          <nav className="ap-spread-nav" aria-label="Application book navigation">
+            <button
+              type="button"
+              className="ap-book-arrow"
+              onClick={() => go(currentPage === 1 ? 0 : 1)}
+              disabled={!!turn || positioning || submitting}
+              aria-label={currentPage === 1 ? "Close book and return to cover" : "Previous spread: pages 1 and 2"}
+            >
+              <ReturnCorner className="ap-book-corner-art" />
+            </button>
+            <span className="sr-only" aria-live="polite">
+              Pages {currentPage} and {currentPage + 1} of 4
+            </span>
+            <button
+              type="button"
+              className="ap-book-arrow ap-book-arrow--next"
+              onClick={next}
+              disabled={!!turn || positioning || submitting}
+              aria-label={currentPage === 1 ? "Next spread: pages 3 and 4" : "Submit application"}
+            >
+              <ReturnCorner className="ap-book-corner-art" />
+            </button>
+            {submitError && (
+              <p className="ap-submit-err" role="alert">
+                {submitError}
+              </p>
+            )}
+          </nav>
+        )}
       </div>
       <dialog ref={confirmDialog} className="ap-submit-dialog" aria-labelledby="ap-confirm-title" aria-describedby="ap-confirm-description">
-        <h2 id="ap-confirm-title" className="display">Ready to submit?</h2>
+        <h2 id="ap-confirm-title" className="display">
+          Ready to submit?
+        </h2>
         <p id="ap-confirm-description">Have one last look at your answers. Are you ready to submit your application?</p>
         <div className="ap-confirm-actions">
-          <button type="button" className="ap-btn" autoFocus onClick={() => confirmDialog.current?.close()}>KEEP EDITING</button>
-          <button type="button" className="ap-btn ap-btn--pow" onClick={() => { confirmDialog.current?.close(); void submit(); }}>YES, SUBMIT</button>
+          <button type="button" className="ap-btn" autoFocus onClick={() => confirmDialog.current?.close()}>
+            KEEP EDITING
+          </button>
+          <button
+            type="button"
+            className="ap-btn ap-btn--pow"
+            onClick={() => {
+              confirmDialog.current?.close();
+              void submit();
+            }}
+          >
+            YES, SUBMIT
+          </button>
         </div>
       </dialog>
     </FormContext.Provider>

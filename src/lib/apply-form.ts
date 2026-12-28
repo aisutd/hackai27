@@ -37,6 +37,7 @@ export function toPayload(d: Application): ApplicationPayload {
     },
     application: {
       school: d.school.trim() || null,
+      schoolchoice: d.school.trim() || null,
       major: d.major,
       year: d.year,
       lookingForJobs: d.lookingForJobs === "Yes",
@@ -94,6 +95,7 @@ export function fromResponse({ user, application }: MyApplicationResponse): Appl
         })()
       : ((rawAnswers ?? {}) as Record<string, unknown>);
   const text = (key: string) => (typeof answers[key] === "string" ? (answers[key] as string) : "");
+  const schoolValue = application.schoolchoice ?? application.school ?? "";
 
   return {
     firstName: user.firstName,
@@ -102,6 +104,7 @@ export function fromResponse({ user, application }: MyApplicationResponse): Appl
     utdNetId: user.utdNetId ?? "",
     utdEmail: user.utdEmail ?? "",
     school: application.school ?? "",
+    schoolchoice: schoolValue,
     major: application.major ?? "",
     year: application.year ?? "",
     linkedin: text("linkedin"),

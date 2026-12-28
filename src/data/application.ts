@@ -18,6 +18,7 @@ export type Application = {
   utdNetId: string;
   utdEmail: string;
   school: string;
+  schoolchoice: string;
   major: string;
   year: string;
   linkedin: string;
@@ -57,6 +58,7 @@ export const EMPTY_APPLICATION: Application = {
   utdNetId: "",
   utdEmail: "",
   school: "",
+  schoolchoice: "",
   major: "",
   year: "",
   linkedin: "",
@@ -87,6 +89,10 @@ export const EMPTY_APPLICATION: Application = {
 };
 
 export const ESSAY_MAX = 1500;
+
+export const UTD_SCHOOL = "University of Texas at Dallas";
+export const SCHOOL_OTHER = "Other";
+export const SCHOOL_OPTIONS = [UTD_SCHOOL, SCHOOL_OTHER] as const;
 
 // PLACEHOLDER: the Figma shows only "Select your primary major"; confirm this list with the team.
 export const MAJORS = [

@@ -47,7 +47,7 @@ export function Countdown() {
 
       <div className="cd-panel panel" data-panel>
         <div className="cd-title cpanel">
-          <Image src="/assets/krackle-red-v2.png" alt="" width={640} height={400} className="cd-krackle" />
+          {/* <Image src="/assets/krackle-red-v2.png" alt="" width={640} height={400} className="cd-krackle" /> */}
           <h2 id="cd-heading" className="cd-heading">
             <span className="cd-h1 display outlined">THE PORTAL</span>
             <span className="cd-h2 display outlined">OPENS IN…</span>

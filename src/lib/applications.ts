@@ -2,6 +2,7 @@
 import { db } from "../../prisma/db";
 import { ApiError, findUser, requireUser } from "./auth";
 import { parseApplicationInput, validateSubmission, type ApplicationInput } from "./application-validation";
+import { sendApplicationConfirmationEmail } from "./email";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Hackathon = NonNullable<Awaited<ReturnType<typeof getHackathon>>>;
@@ -144,7 +145,7 @@ export async function submitApplication(body: unknown) {
   const now = new Date();
   const submissionWave = currentWave(hackathon, now);
 
-  return db.transaction(async (tx) => {
+  const { serialized, emailContext } = await db.transaction(async (tx) => {
     const draft = await lockDraft(tx, hackathon.id, userId);
     await assertOwnsResume(tx, input.application, userId);
 
@@ -195,8 +196,38 @@ export async function submitApplication(body: unknown) {
       : savedUser;
     if (!app || !user) throw new Error("Application disappeared during submit");
 
-    return serialize(user, app);
+    return {
+      serialized: serialize(user, app),
+      emailContext: {
+        applicationId: app.id,
+        programTitle: (hackathon as { name?: string }).name ?? hackathon.slug,
+        to: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        submissionWave: app.submissionWave,
+      },
+    };
   });
+
+  if (emailContext.to) {
+    try {
+      await sendApplicationConfirmationEmail({
+        applicationId: emailContext.applicationId,
+        to: emailContext.to,
+        firstName: emailContext.firstName,
+        lastName: emailContext.lastName,
+        programTitle: emailContext.programTitle,
+        submissionWave: emailContext.submissionWave,
+      });
+    } catch (err) {
+      console.error("Failed to send submission confirmation email:", {
+        applicationId: emailContext.applicationId,
+        err,
+      });
+    }
+  }
+
+  return serialized;
 }
 
 export async function getMyApplication() {

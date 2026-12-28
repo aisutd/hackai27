@@ -120,17 +120,25 @@ export function SelectField({
   placeholder,
   options,
   required,
+  value,
+  onChange,
+  error,
 }: {
   name: TextKey;
   label: string;
   hint?: ReactNode;
   placeholder: string;
-  options: string[];
+  options: readonly string[];
   required?: boolean;
+  value?: string;
+  onChange?: (value: string) => void;
+  error?: string;
 }) {
   const { data, set, errors } = useForm();
   const id = useId();
-  const err = errors[name];
+  const err = error ?? errors[name];
+  const selectValue = value ?? data[name];
+
   return (
     <div className="ap-field" data-field={name}>
       <Label htmlFor={id} required={required}>
@@ -142,17 +150,22 @@ export function SelectField({
           id={id}
           name={name}
           className="ap-input"
-          value={data[name]}
+          value={selectValue}
           required={required}
           aria-invalid={err ? true : undefined}
           aria-describedby={describedBy(hint !== undefined && `${id}-h`, err && `${id}-e`)}
-          onChange={(e) => set(name, e.target.value)}
+          onChange={(e) => {
+            if (onChange) onChange(e.target.value);
+            else set(name, e.target.value);
+          }}
         >
           <option value="" disabled>
             {placeholder}
           </option>
           {options.map((o) => (
-            <option key={o}>{o}</option>
+            <option key={o} value={o}>
+              {o}
+            </option>
           ))}
         </select>
       </span>

@@ -50,6 +50,7 @@ export interface BackendApplication {
   mealGroup?: MealGroup | null;
   resumeFileId?: string | null;
   school?: string | null;
+  schoolchoice? : string | null;
   major?: string | null;
   year?: string | null;
   levelOfStudy?: string | null;
@@ -85,6 +86,7 @@ export interface ApplicationPayload {
   };
   application: {
     school: string | null;
+    schoolchoice: string | null;
     major: string;
     year: string;
     lookingForJobs: boolean;
