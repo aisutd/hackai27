@@ -273,3 +273,5 @@
 //     </Html>
 //   );
 // }
+
+export default () => null;
