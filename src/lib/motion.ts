@@ -118,7 +118,7 @@ const between = ([lo, hi]: number[]) => lo + rand() * (hi - lo);
 /* ── Ransom letters ──────────────────────────────────────────────────────── */
 
 const GLYPHS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@!?%&$*"];
-const LETTER_GAP_MS = [1100, 2400]; // between single-letter glitches
+export const LETTER_GAP_MS = [1100, 2400]; // between single-letter glitches
 const SWEEP_GAP_MS = [13000, 22000]; // between whole-heading "decode" sweeps
 
 /**
@@ -255,7 +255,7 @@ const SHAPE_TARGETS = [
   ".keynote-photo",
 ].join(", ");
 const SHAPES = 5; // [data-shape="1…5"] in effects.css
-const BAND_TARGETS = ".panel";
+const BAND_TARGETS = ".panel, [data-motion-panel]";
 const GAP_MS = [2000, 6000]; // between shifts
 const HOLD_MS = [3500, 7500]; // how long a shape-shift lasts before it glitches back
 

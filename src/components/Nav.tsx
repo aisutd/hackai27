@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LINKS, NAV_LINKS } from "@/data/site";
+import { useAuth } from "@clerk/nextjs";
+import { LINKS, LOGO, NAV_LINKS } from "@/data/site";
 import { ApplyLink } from "./PortalJump";
+import { UserRole } from "@/lib/auth";
 
-const SPY_LINE = 0.35; // active section = last whose top is within 35% of the viewport
-const APPLY_SECTION = "apply"; // the final stop: parks the spark under the APPLY! button
+const SPY_LINE = 0.35; 
+const APPLY_SECTION = "apply"; 
+
 
 /** `aisLogo`: path to the AIS wordmark, or null to show the text badge. */
-export function Nav({ aisLogo }: { aisLogo: string | null }) {
+export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole | null }) {
   const [active, setActive] = useState<string | null>(null);
   const [passed, setPassed] = useState(0);
   const [nodes, setNodes] = useState<number[]>([]);
@@ -25,8 +28,12 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
   const nodesRef = useRef<number[]>([]);
   const updateRef = useRef<() => void>(() => {});
   // Section anchors only resolve on the homepage; elsewhere route back to it.
-  const home = usePathname() === "/";
-
+  const pathname = usePathname();
+  const home = pathname === "/";
+  const { isSignedIn } = useAuth();
+  const profileHref = isSignedIn
+  ? "/profile"
+  : `/login?mode=login&redirect_url=${encodeURIComponent("/profile")}`;
   /**
    * Scroll-spy, lit nodes and spark all come from one measurement, so they can't drift:
    * a tab becomes active exactly when its section top crosses the spy line, and at that
@@ -139,7 +146,7 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
     <header className="nav" ref={headerRef}>
       <div className="nav-inner">
         <Link href="/#top" className="nav-logo" aria-label="HackAI home">
-          <Image src="/assets/hackai-logo-v2.png" alt="" width={1774} height={946} priority sizes="80px" />
+          <Image {...LOGO} alt="" preload sizes="80px" />
         </Link>
 
         <nav aria-label="Sections" className="nav-scroll">
@@ -178,6 +185,27 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
         </nav>
 
         <div className="nav-right">
+          {(role === "ADMIN" || role === "ORGANIZER") && (
+            <Link 
+              href="/admin"
+              className={`nav-link ${pathname.startsWith("/admin") ? "is-active" : ""}`}
+              aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+              title="Admin dashboard"
+            >
+              <span className="nav-label">Organizer</span>
+            </Link>
+          )}
+
+          {role === "VOLUNTEER" && (
+            <Link 
+              href="/admin"
+              className={`nav-link ${pathname.startsWith("/volunteer") ? "is-active" : ""}`}
+              aria-current={pathname.startsWith("/volunteer") ? "page" : undefined}
+              title="Admin dashboard"
+            >
+              <span className="nav-label">Volunteer</span>
+            </Link>
+          )}
           <ApplyLink
             href={LINKS.apply}
             className={`nav-apply ${active === APPLY_SECTION ? "is-here" : ""}`}
@@ -189,7 +217,7 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
             </span>
             <span className="nav-apply-label">APPLY!</span>
           </ApplyLink>
-          <Link href="/login" className="nav-profile" aria-label="Your profile" title="Your profile">
+          <Link href={profileHref} className="nav-profile" aria-label="Your profile" title="Your profile">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
@@ -220,14 +248,13 @@ export function Nav({ aisLogo }: { aisLogo: string | null }) {
             <span key={i} className={`nav-node ${home && i < passed ? "is-lit" : ""}`} style={{ left: x }} />
           ) : null,
         )}
-        <span className="nav-spark" ref={sparkRef} hidden={!home} />
         {applyX !== null && (
           <span
             className={`nav-node nav-node--apply ${passed > navSections ? "is-lit" : ""}`}
             style={{ left: applyX }}
           />
         )}
-        <span className="nav-spark" ref={sparkRef} />
+        <span className="nav-spark" ref={sparkRef} hidden={!home} />
       </div>
     </header>
   );

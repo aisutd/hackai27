@@ -9,11 +9,11 @@ import { startLetterGlitch, startScrollWarp, startShifts } from "@/lib/motion";
  * plus the scroll warp, universe shifts and letter glitches from lib/motion.ts.
  * Nothing is hidden until you scroll to it.
  */
-export function Effects() {
+export function Effects({ parallax = true }: { parallax?: boolean }) {
   useEffect(() => {
     if (!MOTION || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const para = Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]"));
+    const para = parallax ? Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]")) : [];
     let raf = 0;
     const move = () => {
       raf = 0;
@@ -34,7 +34,7 @@ export function Effects() {
       cancelAnimationFrame(raf);
       stops.forEach((stop) => stop());
     };
-  }, []);
+  }, [parallax]);
 
   return null;
 }

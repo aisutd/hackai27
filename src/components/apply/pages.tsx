@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useContext, useState } from "react";
+import { useId, type ReactNode } from "react";
 import { Art } from "@/components/Art";
-import { EVENT } from "@/data/site";
+import { EVENT, LOGO } from "@/data/site";
 import { FINAL, PRIORITY } from "@/lib/deadlines";
 import {
   AI_EXPERIENCE,
@@ -21,6 +22,9 @@ import {
   TEAMS,
   YEARS,
   YES_NO,
+  UTD_SCHOOL,
+  SCHOOL_OPTIONS,
+  SCHOOL_OTHER
 } from "@/data/application";
 import {
   CodeWindowArt,
@@ -36,23 +40,36 @@ import {
   SparkArt,
   WorkbenchArt,
 } from "./ApplyArt";
-import { Agree, Checks, Choices, ResumeField, SelectField, TextArea, TextField } from "./fields";
+import { Agree, Checks, Choices, FormContext, ResumeField, SelectField, TextArea, TextField, TeamMembersFields } from "./fields";
 
 export type Nav = {
   go: (page: number) => void;
   next: () => void;
   submitting: boolean;
   submitError: string | null;
+  spread?: boolean;
+  /** True until the saved application has loaded. */
+  loading: boolean;
+  loadError: string | null;
+  retryLoad: () => void;
+  /** Already submitted: the answers can no longer be edited. */
+  locked: boolean;
 };
 
 // ── Background scenes (dark void shapes behind the cream page) ──────────
 type SceneKind = "cover" | "navy" | "maroon" | "night" | "orbit" | "done";
 
+function hasOther(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  return value.some((item) => String(item).trim().toLowerCase() === "other");
+}
+
 function Scene({ kind }: { kind: SceneKind }) {
+  const gradientId = useId();
   return (
     <svg className={`ap-scene ap-scene--${kind}`} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`ap-g-${kind}`} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={kind === "maroon" || kind === "done" ? "#2a0f2e" : "#0d0b24"} />
           <stop offset="1" stopColor={kind === "maroon" || kind === "done" ? "#6b1f2a" : kind === "orbit" ? "#103049" : "#1a1240"} />
         </linearGradient>
@@ -61,22 +78,22 @@ function Scene({ kind }: { kind: SceneKind }) {
         <>
           <path d="M520 250L1000 60V140L640 300Z" fill="#e8c9ad" opacity=".8" />
           <path d="M0 560L1000 230V420L0 760Z" fill="#d9c6ee" opacity=".75" />
-          <path d="M0 390L330 520L280 545L560 650L0 1000Z" fill={`url(#ap-g-${kind})`} />
-          <path d="M240 1000L1000 640V1000Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 390L330 520L280 545L560 650L0 1000Z" fill={`url(#${gradientId})`} />
+          <path d="M240 1000L1000 640V1000Z" fill={`url(#${gradientId})`} />
           <path d="M1000 120L900 220L960 240L880 330L1000 300Z" fill="#6a2bd9" />
         </>
       )}
       {kind === "navy" && (
         <>
           <path d="M0 90L70 230L40 260L120 440L0 470Z" fill="#0d0b24" />
-          <path d="M0 1000V660L420 580L700 470L1000 360V1000Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 1000V660L420 580L700 470L1000 360V1000Z" fill={`url(#${gradientId})`} />
           <path d="M60 1000C300 900 600 860 1000 820" fill="none" stroke="#1fb6d8" strokeWidth="5" opacity=".8" />
           <path d="M700 700C800 690 900 720 1000 780" fill="none" stroke="#c9a96a" strokeWidth="3" opacity=".6" />
         </>
       )}
       {kind === "maroon" && (
         <>
-          <path d="M0 500L520 660L1000 520V1000H0Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 500L520 660L1000 520V1000H0Z" fill={`url(#${gradientId})`} />
           <path d="M860 160L1000 120V420L920 300Z" fill="#2a0f2e" />
           <path d="M0 380L140 470L0 520Z" fill="#2a0f2e" />
         </>
@@ -84,14 +101,14 @@ function Scene({ kind }: { kind: SceneKind }) {
       {kind === "night" && (
         <>
           <path d="M0 120L90 260L40 300L110 430L0 460Z" fill="#0d0b24" />
-          <path d="M0 1000V820L360 700L640 760L1000 640V1000Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 1000V820L360 700L640 760L1000 640V1000Z" fill={`url(#${gradientId})`} />
           <path d="M660 360L1000 280V520L780 470Z" fill="#0d0b24" />
           <path d="M120 900C280 820 420 800 600 790" fill="none" stroke="#6a2bd9" strokeWidth="30" opacity=".6" />
         </>
       )}
       {kind === "orbit" && (
         <>
-          <path d="M0 1000V540L300 440L560 520L1000 380V1000Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 1000V540L300 440L560 520L1000 380V1000Z" fill={`url(#${gradientId})`} />
           <path d="M1000 160L840 380L900 400L760 600L1000 560Z" fill="#0d0b24" />
           <path d="M120 1000C300 760 640 700 1000 760" fill="none" stroke="#c9a96a" strokeWidth="3" opacity=".7" />
           <path d="M200 1000C420 880 720 880 1000 940" fill="none" stroke="#1fb6d8" strokeWidth="5" opacity=".8" />
@@ -102,7 +119,7 @@ function Scene({ kind }: { kind: SceneKind }) {
       {kind === "done" && (
         <>
           <path d="M0 90L70 230L40 260L110 330L0 350Z" fill="#2a0f2e" />
-          <path d="M0 1000V820L420 700L300 690L660 560L560 540L1000 340V1000Z" fill={`url(#ap-g-${kind})`} />
+          <path d="M0 1000V820L420 700L300 690L660 560L560 540L1000 340V1000Z" fill={`url(#${gradientId})`} />
           <path d="M0 800L1000 960" stroke="#d9692b" strokeWidth="8" />
           <path d="M560 560L1000 1000" stroke="#c9433a" strokeWidth="40" />
           <path d="M590 560L1000 960" stroke="#f0a046" strokeWidth="6" />
@@ -117,7 +134,7 @@ function Masthead({ page }: { page: number }) {
   return (
     <header className="ap-mast">
       <span className="ap-mast-l">
-        <Image src="/assets/hackai-logo-v2.png" alt="HackAI" width={1774} height={946} sizes="90px" className="ap-logo" />
+        <Image {...LOGO} alt="HackAI" sizes="90px" className="ap-logo" />
         <span className="pixel">ISSUE NO. 2027</span>
       </span>
       <span className="pixel">APPLICATION / 0{page} OF 04</span>
@@ -126,24 +143,23 @@ function Masthead({ page }: { page: number }) {
 }
 
 function Pager({ page, nav, last }: { page: number; nav: Nav; last?: boolean }) {
+  if (nav.spread) return <footer className="ap-leaf-footer pixel">
+    <span>0{page} / 04</span>
+  </footer>;
   return (
     <footer className="ap-foot">
-      <button type="button" className="ap-btn" onClick={() => nav.go(page - 1)}>
-        ← {page === 1 ? "COVER" : "PREVIOUS PAGE"}
+      <button type="button" className="ap-mobile-arrow" aria-label={page === 1 ? "Return to cover" : "Previous page"} onClick={() => nav.go(page - 1)}>
+        <ReturnCorner />
       </button>
-      <ol className="ap-dots" aria-label={`Page ${page} of 4`}>
-        {CHAPTERS.map((c) => (
-          <li key={c.n} className={c.n <= page ? "is-on" : ""} />
-        ))}
-      </ol>
+      <span className="ap-mobile-count pixel" aria-live="polite">{page} / 4</span>
       <div className="ap-foot-r">
-        {last && nav.submitError && (
+        {nav.submitError && (
           <p className="ap-submit-err" role="alert">
             {nav.submitError}
           </p>
         )}
-        <button type="button" className="ap-btn ap-btn--pow" onClick={nav.next} disabled={nav.submitting}>
-          {last ? (nav.submitting ? "SENDING…" : "SUBMIT APPLICATION") : "NEXT CHAPTER"} →
+        <button type="button" className="ap-mobile-arrow ap-mobile-arrow--next" aria-label={last ? (nav.submitting ? "Sending application" : "Submit application") : "Next page"} onClick={nav.next} disabled={nav.submitting}>
+          <ReturnCorner />
         </button>
       </div>
     </footer>
@@ -218,7 +234,7 @@ export function CoverPage({ nav }: { nav: Nav }) {
         <Scene kind="cover" />
         <div className="ap-cover-top">
           <Link href="/" className="ap-cover-logo" aria-label="HackAI home">
-            <Image src="/assets/hackai-logo-v2.png" alt="" width={1774} height={946} sizes="110px" priority />
+            <Image {...LOGO} alt="" sizes="110px" preload />
           </Link>
           <span className="ap-issue pixel">ISSUE NO. 2027 / UT DALLAS</span>
         </div>
@@ -234,15 +250,33 @@ export function CoverPage({ nav }: { nav: Nav }) {
         <div className="ap-cover-copy">
           <div className="ap-cover-box">
             <h2 className="display">Take Down DR. Deadline</h2>
-            <p>Tell us a bit about yourself and your experience to see if ur a good fit to fight Dr. Deadline</p>
+            <p>Tell us a bit about yourself and your experience to see if you&apos;re a good fit to fight Dr. Deadline!</p>
           </div>
-          <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={() => nav.go(1)}>
-            OPEN MY APPLICATION →
-          </button>
           <p className="ap-cover-due pixel">
             APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}
           </p>
           <span className="ap-cover-date pixel">{EVENT.dates} / UT DALLAS</span>
+        </div>
+        <div>&nbsp;</div>
+        <div className="ap-cover-actions">
+          {nav.loadError ? (
+            <>
+              <p className="ap-submit-err" role="alert">
+                {nav.loadError}
+              </p>
+              <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={nav.retryLoad}>
+                TRY AGAIN
+              </button>
+            </>
+          ) : (
+            <button type="button" className="ap-btn ap-btn--pow ap-btn--big" onClick={() => nav.go(1)} disabled={nav.loading}>
+              {nav.loading ? "LOADING…" : "OPEN MY APPLICATION →"}
+            </button>
+          )}
+          <div className="ap-cover-disclaimer">
+            <h2 className="display">Draft &amp; Edit Rules</h2>
+            <p>Autosave runs in the background. Leave and come back to edit until the deadline.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -251,6 +285,13 @@ export function CoverPage({ nav }: { nav: Nav }) {
 
 // ── 1 · Identity ────────────────────────────────────────────────────────
 export function IdentityPage({ nav }: { nav: Nav }) {
+  const form = useContext(FormContext);
+  const [customSchoolMode, setCustomSchoolMode] = useState(false);
+
+  const currentSchool = form?.data?.school ?? "";
+  const showCustomSchool =
+    customSchoolMode || (currentSchool !== "" && currentSchool !== UTD_SCHOOL);
+  const selectValue = showCustomSchool ? SCHOOL_OTHER : currentSchool;
   return (
     <Chapter
       n={1}
@@ -278,9 +319,51 @@ export function IdentityPage({ nav }: { nav: Nav }) {
             required
             autoComplete="email"
           />
-          <TextField name="utdNetId" label="NetID" optional hint="UTD Students only" placeholder="e.g. abc123456" />
-          <TextField name="utdEmail" type="email" label="UTD email" optional hint="If applicable." placeholder="you@utdallas.edu" />
-          <TextField name="school" label="Your school" hint="Enter your university or College" placeholder="Enter your university or school" />
+          <SelectField
+            name="schoolchoice"
+            label="Your school"
+            placeholder="Select UTD or Other"
+            options={[...SCHOOL_OPTIONS]}
+            value={selectValue}
+            onChange={(next) => {
+              if (next === SCHOOL_OTHER) {
+                setCustomSchoolMode(true);
+                if (currentSchool === UTD_SCHOOL) {
+                  form?.set("school", "");
+                }
+                return;
+              }
+              setCustomSchoolMode(false);
+              form?.set("school", next);
+            }}
+            required
+          />
+
+          {showCustomSchool && (
+            <TextField
+              name="school"
+              label="University or college name"
+              placeholder="Enter your university"
+              required
+            />
+          )}
+
+          <TextField
+            name="utdNetId"
+            label="NetID"
+            optional={!showCustomSchool ? false : true}
+            hint="UTD students: AIS event attendance (past or upcoming) boosts review and meal-group priority. Verified via NetID on AIS Portal."
+            placeholder="e.g. abc123456"
+          />
+
+          <TextField
+            name="utdEmail"
+            type="email"
+            label="UTD email"
+            optional
+            hint="If applicable."
+            placeholder="you@utdallas.edu"
+          />
         </div>
       </Panel>
       <Panel tag="YOUR CORNER OF THE MULTIVERSE" tone="purple" className="ap-panel--lilac ap-shift-l">
@@ -294,14 +377,12 @@ export function IdentityPage({ nav }: { nav: Nav }) {
             required
           />
           <Choices name="year" label="Academic year" options={YEARS} cols={2} flow="column" required />
-          <TextField
-            name="links"
-            type="url"
-            label="Links"
-            optional
-            hint="GitHub, LinkedIn, a personal website, or similar."
-            placeholder="https://github.com/your-handle"
-          />
+          <fieldset className="ap-link-fields">
+            <legend className="ap-label">Links <em>(optional)</em></legend>
+            <TextField name="linkedin" type="url" label="LinkedIn" placeholder="https://linkedin.com/in/you" />
+            <TextField name="github" type="url" label="GitHub" placeholder="https://github.com/you" />
+            <TextField name="website" type="url" label="Website" placeholder="https://your-site.com" />
+          </fieldset>
           <TextField
             name="discordTag"
             label="Discord username"
@@ -365,6 +446,13 @@ export function ExperiencePage({ nav }: { nav: Nav }) {
       </Panel>
       <Panel tag="YOUR RESUME" tone="pow" className="ap-shift-l">
         <ResumeField />
+        <div className="ap-field">
+          <p className="ap-label">
+            Consent<span aria-hidden></span>
+          </p>
+          <p className="ap-hint">If you would like HackAI sponsors to consider you for internships and/or full-time roles, please provide your consent below.</p>
+          <Agree name="shareResumeWithSponsors">I consent to AIS HackAI sharing my resume with the hackathon sponsors.</Agree>
+        </div>
       </Panel>
       <figure className="ap-bench">
         <span className="ap-bench-tag display">AT THE WORKBENCH</span>
@@ -426,6 +514,10 @@ export function StoryPage({ nav }: { nav: Nav }) {
 
 // ── 4 · Weekend ─────────────────────────────────────────────────────────
 export function WeekendPage({ nav }: { nav: Nav }) {
+  const form = useContext(FormContext);
+  const showDietaryOther = hasOther(form?.data?.dietaryRestrictions);
+  const showReferralOther = hasOther(form?.data?.referral);
+  const hasTeam = form?.data.team === "I have a team";
   return (
     <Chapter
       n={4}
@@ -441,15 +533,21 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       }
     >
       <Panel tag="YOUR CREW & KIT" tone="pow">
-        <div className="ap-cols">
-          <Choices
-            name="team"
-            label="Teams"
-            hint="Teams can have up to 4 people. Team matching is available before HackAI."
-            options={TEAMS}
-            required
-          />
-          <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+        <div className="ap-rows">
+          <div className="ap-cols">
+            <Choices
+              name="team"
+              label="Teams"
+              hint="Teams can have up to 4 people. Team matching is available before HackAI."
+              options={TEAMS}
+              required
+            />
+            <Choices name="shirtSize" label="T-shirt size" hint="T-shirts run small." options={SHIRTS} cols={2} flow="column" required />
+          </div>
+          <div>&nbsp;</div>
+          {hasTeam && (
+            <TeamMembersFields />
+          )}
         </div>
         <div className="ap-note">
           <span className="ap-note-tag pixel">TEAMS</span>
@@ -461,7 +559,23 @@ export function WeekendPage({ nav }: { nav: Nav }) {
       </Panel>
       <Panel tag="FOOD & HOW YOU FOUND US" tone="purple" className="ap-panel--lilac ap-shift-l">
         <Checks name="dietaryRestrictions" label="Dietary restrictions" optional hint="Select all that apply." options={DIETARY} />
+        {showDietaryOther && (
+          <TextField
+            name="dietaryNotes"
+            label="Other dietary restriction"
+            required
+            placeholder="Specify your dietary restriction"
+          />
+        )}
         <Checks name="referral" label="How did you hear about this event?" required hint="Select all that apply." options={REFERRALS} />
+        {showReferralOther && (
+          <TextField
+            name="referralOther"
+            label="Other referral source"
+            required
+            placeholder="Where did you hear about HackAI?"
+          />
+        )}
       </Panel>
       <Panel tag="LAST DETAILS" tone="red" className="ap-shift-r">
         <TextField
@@ -483,12 +597,14 @@ export function WeekendPage({ nav }: { nav: Nav }) {
               Terms &amp; Conditions
             </a>
           </p>
+          <Agree name="pictureRelease">
+            I consent to being pictured or recorded at AIS HackAI 2027 on February 27-28, 2027.
+          </Agree>
           <Agree name="agreedToTerms">
             I have read and understood the Code of Conduct and Terms &amp; Conditions, and agree to follow them.
           </Agree>
         </div>
       </Panel>
-      <ReturnCorner className="ap-corner" />
     </Chapter>
   );
 }
@@ -505,9 +621,15 @@ export function SubmittedPage({ nav }: { nav: Nav }) {
             SUPERHERO TRYOUTS TBD…
           </h1>
           <p>Thanks for applying to HackAI. Your application is ready for the team to review.</p>
-          <button type="button" className="ap-btn ap-btn--pow" onClick={() => nav.go(0)}>
-            BACK TO COVER
-          </button>
+          {nav.locked ? (
+            <Link href="/profile" className="ap-btn ap-btn--pow">
+              VIEW MY PROFILE
+            </Link>
+          ) : (
+            <button type="button" className="ap-btn ap-btn--pow" onClick={() => nav.go(0)}>
+              BACK TO COVER
+            </button>
+          )}
         </div>
         <Art name="MainStar" className="ap-done-star" />
       </div>

@@ -1567,6 +1567,13 @@
                   "plane": "domain"
                 }
               },
+              "pictureRelease": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "portfolioUrl": {
                 "nullable": true,
                 "type": {
@@ -1599,6 +1606,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "shareResumeWithSponsors": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -1885,6 +1899,9 @@
                 "mealGroup": {
                   "column": "mealGroup"
                 },
+                "pictureRelease": {
+                  "column": "pictureRelease"
+                },
                 "portfolioUrl": {
                   "column": "portfolioUrl"
                 },
@@ -1899,6 +1916,9 @@
                 },
                 "school": {
                   "column": "school"
+                },
+                "shareResumeWithSponsors": {
+                  "column": "shareResumeWithSponsors"
                 },
                 "shirtSize": {
                   "column": "shirtSize"
@@ -4124,6 +4144,15 @@
                     "plane": "storage"
                   }
                 },
+                "pictureRelease": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "portfolioUrl": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4152,6 +4181,15 @@
                     "value": "The University of Texas at Dallas"
                   },
                   "nullable": true
+                },
+                "shareResumeWithSponsors": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
                 },
                 "shirtSize": {
                   "codecId": "pg/text@1",
@@ -5614,7 +5652,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "22e3ba45c861186bab69588e20384e094fcf5c91c3e3f3b283b1106936f91b63"
+    "storageHash": "f9a888308efa19cd72c728cd5427c085480c6a7d60784558de3616a95bd7246e"
   },
   "execution": {
     "executionHash": "802d9142f7b9d9d200a6d879ab33d98b8f8b511a6f4fb2375d327c8e8f1d4dc0",

@@ -11,7 +11,7 @@ import { Tracks } from "@/components/Tracks";
 
 export default function Home() {
   return (
-    <SiteShell>
+    <div>
       <Hero />
       <Countdown />
       <Gallery />
@@ -21,6 +21,6 @@ export default function Home() {
       <Schedule />
       <Faq />
       <Apply />
-    </SiteShell>
+    </div>
   );
 }

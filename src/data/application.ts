@@ -7,7 +7,6 @@
 export const APPLY_LINKS = {
   codeOfConduct: "#", // PLACEHOLDER: Code of Conduct URL
   terms: "#", // PLACEHOLDER: Terms & Conditions URL
-  /** PLACEHOLDER: src/api/applications/submit is still a stub, and outside src/app it is not routed yet. */
   submit: "/api/applications/submit",
 };
 
@@ -19,9 +18,12 @@ export type Application = {
   utdNetId: string;
   utdEmail: string;
   school: string;
+  schoolchoice: string;
   major: string;
   year: string;
-  links: string;
+  linkedin: string;
+  github: string;
+  website: string;
   discordTag: string;
   race: string;
   gender: string;
@@ -30,17 +32,22 @@ export type Application = {
   aiExperience: string;
   hackathonsAttended: string;
   lookingForJobs: string;
+  shareResumeWithSponsors: boolean,
   // Page 3 · story
   spark: string;
   aiInterest: string;
   superpower: string;
   // Page 4 · weekend
   team: string;
+  teamMembers: string[];
   shirtSize: string;
   dietaryRestrictions: string[];
+  dietaryNotes: string;
   referral: string[];
+  referralOther: string;
   workshopTopic: string;
   anythingElse: string;
+  pictureRelease: boolean;
   agreedToTerms: boolean;
 };
 
@@ -51,9 +58,12 @@ export const EMPTY_APPLICATION: Application = {
   utdNetId: "",
   utdEmail: "",
   school: "",
+  schoolchoice: "",
   major: "",
   year: "",
-  links: "",
+  linkedin: "",
+  github: "",
+  website: "",
   discordTag: "",
   race: "",
   gender: "",
@@ -61,19 +71,28 @@ export const EMPTY_APPLICATION: Application = {
   aiExperience: "",
   hackathonsAttended: "",
   lookingForJobs: "",
+  shareResumeWithSponsors: false,
   spark: "",
   aiInterest: "",
   superpower: "",
   team: "",
+  teamMembers: [],
   shirtSize: "",
   dietaryRestrictions: [],
+  dietaryNotes: "",
   referral: [],
+  referralOther: "",
   workshopTopic: "",
   anythingElse: "",
+  pictureRelease: false,
   agreedToTerms: false,
 };
 
 export const ESSAY_MAX = 1500;
+
+export const UTD_SCHOOL = "University of Texas at Dallas";
+export const SCHOOL_OTHER = "Other";
+export const SCHOOL_OPTIONS = [UTD_SCHOOL, SCHOOL_OTHER] as const;
 
 // PLACEHOLDER: the Figma shows only "Select your primary major"; confirm this list with the team.
 export const MAJORS = [
@@ -109,10 +128,10 @@ export const RACES = [
 export const GENDERS = ["Male", "Female", "Other", "Prefer not to answer"];
 
 export const AI_EXPERIENCE = [
-  "Used AI in personal, class, or extracurricular projects beyond general-purpose AI tools",
-  "Attended AI workshops or had basic, non-hands-on exposure",
   "Never used AI",
+  "Attended AI workshops or had basic, non-hands-on exposure",
   "Used LLMs (like ChatGPT), AI image generators, or similar tools",
+  "Used AI in personal, class, or extracurricular projects beyond general-purpose AI tools",
   "Used AI in a professional or research setting beyond general-purpose AI tools",
 ];
 
@@ -159,9 +178,12 @@ export const CHAPTERS = [
 
 /**
  * TESTING MODE. While true: no answer is required, and Submit goes straight to the
- * "submitted" page without sending anything. Set to false before applications open.
+ * "submitted" page without sending it. Keep false once applications are open.
  */
-export const APPLY_TESTING = true;
+export const APPLY_TESTING = false;
+
+/** A resume must be attached before an application can be submitted. */
+export const RESUME_REQUIRED = true;
 
 /** Required fields per page, checked before turning to the next one (unless APPLY_TESTING). */
 export const REQUIRED: Record<number, (keyof Application)[]> = {

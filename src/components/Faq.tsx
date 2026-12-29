@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { FAQS } from "@/data/site";
 import { FINAL, PRIORITY } from "@/lib/deadlines";
 import { Art } from "./Art";
@@ -30,7 +31,16 @@ export function Faq() {
             </div>
             <div className="wanted-body">
               {/* Villain art not supplied yet. */}
-              <div className="wanted-photo">Dr. Deadline art</div>
+              <div className="wanted-photo">
+                <Image
+                  src="/assets/landing/dr-deadline-art.jpeg"
+                  alt="Dr. Deadline"
+                  width={1774}
+                  height={946}
+                  sizes="(max-width: 768px) 100vw, 320px"
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              </div>
               <span className="wanted-name display">DR. DEADLINE</span>
             </div>
           </aside>

@@ -6,14 +6,17 @@
  *  Hover feedback and the portal jump always run. Reduced motion turns all of it off. */
 export const MOTION = true;
 
-/** Kickoff: doors open 09:00 CST on 20 Feb 2027. */
-export const KICKOFF = "2027-02-20T09:00:00-06:00";
+/** Kickoff: doors open 09:00 CST on 27 Feb 2027. */
+export const KICKOFF = "2027-02-27T09:00:00-06:00";
+
+/** HackAI logo, trimmed to its edges. Every page uses this one; keep width/height in step with the file. */
+export const LOGO = { src: "/assets/hackai-logo-v3.png", width: 1680, height: 746 } as const;
 
 /** The weekend itself, shown wherever the date or year appears. */
 export const EVENT = {
   year: "2027",
-  days: "FEB 20–21",
-  dates: "FEB 20–21, 2027",
+  days: "FEB 27–28",
+  dates: "FEB 27–28, 2027",
   where: "ECSW · UT DALLAS",
 } as const;
 
@@ -23,8 +26,8 @@ export const EVENT = {
  * PLACEHOLDER: both dates are stand-ins until the team confirms them.
  */
 export const DEADLINES = {
-  priority: "2027-01-10T23:59:00-06:00",
-  final: "2027-02-06T23:59:00-06:00",
+  priority: "2027-01-24T23:59:00-06:00",
+  final: "2027-02-14T23:59:00-06:00",
 } as const;
 
 /**
@@ -59,10 +62,10 @@ export const LINKS = {
   notion: "#", // PLACEHOLDER: hacker guide / full schedule on Notion
   trailer: "#", // PLACEHOLDER: trailer video
   ais: "https://aisutd.org",
-  packet: "#", // PLACEHOLDER: sponsor packet PDF
-  // Add to calendar: kickoff 09:00 CST Sat → 09:00 CST Sun. PLACEHOLDER end time until Sunday is confirmed.
+  packet: "https://drive.google.com/file/d/1ZjF2ElpP8a8qkfiMVBguuyrGay1cJZll/view?usp=sharing", // PLACEHOLDER: sponsor packet PDF
+  // Add to calendar: kickoff 09:00 CST Sat → 05:00 PM CST Sun. PLACEHOLDER end time until Sunday is confirmed.
   calendar:
-    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=HackAI%202027&dates=20270220T150000Z/20270221T150000Z&location=ECSW%2C%20UT%20Dallas&details=https%3A%2F%2Fhackai.org",
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=HackAI%202027&dates=20270227T150000Z/20270228T230000Z&location=ECSW%20Atrium%2C%20UT%20Dallas&details=https%3A%2F%2Fhackai.org",
 } as const;
 
 export type NavLink = { label: string; href: string; section?: string; external?: true };
@@ -91,7 +94,7 @@ export const FOOTER_LINKS: NavLink[] = [
 
 /** Last year by the numbers, above the gallery. PLACEHOLDER: swap in the real HackAI 2026 figures. */
 export const STATS: { value: string; label: string }[] = [
-  { value: "500+", label: "HACKERS" },
+  { value: "350+", label: "HACKERS" },
   { value: "100+", label: "PROJECTS BUILT" },
   { value: "$10K", label: "IN PRIZES" },
   { value: "24", label: "HOURS OF HACKING" },
@@ -191,7 +194,7 @@ export const FAQS: Faq[] = [
   { q: "Surely entry costs a fortune, fool.", a: "It's free. Food, workshops and swag included." },
   {
     q: "You will face me alone!",
-    a: "Teams go up to 4. No team? We'll help you find one at kickoff.",
+    a: "Teams go up to 4. No team? We'll help you find one at check-in.",
   },
   {
     q: "And what will you bring into battle? A stick?",

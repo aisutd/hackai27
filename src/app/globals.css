@@ -42,9 +42,9 @@
   --ff-anton: var(--font-anton), Impact, sans-serif;
   --ff-archivo: var(--font-archivo), "Arial Black", sans-serif;
   --ff-doodle: var(--font-doodle), var(--font-londrina), sans-serif;
-  --ff-hand: var(--font-hand), cursive;
+  --ff-hand: var(--font-hand);
   --ff-comic: var(--font-comic), "Comic Sans MS", sans-serif;
-  --ff-marker: var(--font-marker), cursive;
+  --ff-marker: var(--font-marker);
   --ff-mono: var(--font-mono), monospace;
 
   --pad-y: clamp(88px, 9vw, 176px);
@@ -327,4 +327,17 @@ section[id] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Portal colors used by the login card (AuthCard) */
+@theme {
+  --color-brand: #2f5fe8;
+  --color-brand-mid: #4f7bff;
+  --color-brand-dark: #1f3aa3;
+  --color-brand-soft: #e1e8ff;
+  --color-brand-button: #3a56e4;
+  --color-ink-card: #16161a;
+  --color-ink-muted: #55555f;
+  --color-helper-ink: #a39f95;
+  --color-green: #356b2e;
 }
