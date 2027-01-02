@@ -5,12 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { LINKS, NAV_LINKS } from "@/data/site";
+import { LINKS, LOGO, NAV_LINKS } from "@/data/site";
 import { ApplyLink } from "./PortalJump";
 import { UserRole } from "@/lib/auth";
 
-const SPY_LINE = 0.35; // active section = last whose top is within 35% of the viewport
-const APPLY_SECTION = "apply"; // the final stop: parks the spark under the APPLY! button
+const SPY_LINE = 0.35; 
+const APPLY_SECTION = "apply"; 
 
 
 /** `aisLogo`: path to the AIS wordmark, or null to show the text badge. */
@@ -146,7 +146,7 @@ export function Nav({ aisLogo, role }: { aisLogo: string | null; role: UserRole 
     <header className="nav" ref={headerRef}>
       <div className="nav-inner">
         <Link href="/#top" className="nav-logo" aria-label="HackAI home">
-          <Image src="/assets/hackai-logo-v2.png" alt="" width={1774} height={946} priority sizes="80px" />
+          <Image {...LOGO} alt="" preload sizes="80px" />
         </Link>
 
         <nav aria-label="Sections" className="nav-scroll">

@@ -49,18 +49,18 @@ export function Countdown() {
         <div className="cd-title cpanel">
           {/* <Image src="/assets/krackle-red-v2.png" alt="" width={640} height={400} className="cd-krackle" /> */}
           <h2 id="cd-heading" className="cd-heading">
-            <span className="cd-h1 display outlined">MULTIVERSE</span>
-            <span className="cd-h2 display outlined">COLLIDES IN…</span>
+            <span className="cd-h1 display outlined">WORLDS</span>
+            <span className="cd-h2 display outlined">COLLIDE IN…</span>
           </h2>
         </div>
 
         <div className="cd-kick cpanel">
           <span className="ctag ctag--purple pixel">CHECK-IN</span>
-          <p className="cd-kick-date display">{EVENT.dates}</p>
+          <p className="cd-kick-date display">Saturday, Feb 27, 2027</p>
           <p className="cd-kick-meta pixel">DOORS 09:00 · {EVENT.where}</p>
         </div>
 
-        <div className="cd-cells" role="timer" aria-live="off" aria-label="Time until kickoff">
+        <div className="cd-cells" role="timer" aria-live="off" aria-label="Time until check-in">
           {cells.map((c) => (
             <div key={c.label} className={`cd-cell cpanel cd-cell--${c.tone}`}>
               <span className="cd-cell-num display">{c.v ?? "--"}</span>

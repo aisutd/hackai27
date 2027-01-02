@@ -1,6 +1,10 @@
 import Image from "next/image";
 import { EVENT, LINKS, RELEASED, SPONSORS } from "@/data/site";
+import { Art, type ArtName } from "./Art";
 import { RansomHeading } from "./RansomHeading";
+
+// One empty logo tile per portal; the portal opens over the tile's top edge.
+const TILE_PORTALS: ArtName[] = ["Portal4", "Portal2", "BigPortal", "Portal5"];
 
 /**
  * Sponsor logos sit on plain white tiles with no dots, tints or tilt, so each
@@ -56,10 +60,12 @@ export function Sponsors() {
         ) : (
           <div className="soon soon--paper">
             <div className="soon-logos" aria-hidden>
-              <span className="pixel">YOUR LOGO</span>
-              <span className="pixel">YOUR LOGO</span>
-              <span className="pixel">YOUR LOGO</span>
-              <span className="pixel">YOUR LOGO</span>
+              {TILE_PORTALS.map((name) => (
+                <span key={name} className="pixel">
+                  <Art name={name} className="soon-logo-portal" />
+                  YOUR LOGO
+                </span>
+              ))}
             </div>
             <div className="soon-copy">
               <span className="soon-stamp pixel">EXTRA! EXTRA!</span>

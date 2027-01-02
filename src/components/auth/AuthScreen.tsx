@@ -15,7 +15,7 @@ import { Art } from "@/components/Art";
 import { Backdrop } from "@/components/Backdrop";
 import { RansomHeading } from "@/components/RansomHeading";
 import { KrackleArt } from "@/components/apply/ApplyArt";
-import { MOTION } from "@/data/site";
+import { EVENT, LOGO, MOTION } from "@/data/site";
 import {
   toFieldErrors,
   type AuthField,
@@ -852,14 +852,7 @@ function AuthScreenInner({
       <Backdrop />
       <header className="auth-header">
         <Link href="/" className="auth-logo" aria-label="HackAI home">
-          <Image
-            src="/assets/hackai-logo-v2.png"
-            alt=""
-            width={1774}
-            height={946}
-            sizes="120px"
-            priority
-          />
+          <Image {...LOGO} alt="" sizes="120px" preload />
         </Link>
         <Link href="/" className="auth-back">
           BACK TO EVENT
@@ -873,7 +866,7 @@ function AuthScreenInner({
           data-motion-panel
           aria-label={signup ? "Your next chapter" : "Welcome back"}
         >
-          <p className="auth-eyebrow auth-desktop">FEB 20–21 · UT DALLAS</p>
+          <p className="auth-eyebrow auth-desktop">{EVENT.days} · UT DALLAS</p>
           <p className="auth-eyebrow auth-mobile">HACKAI 2027 / YOUR PORTAL</p>
           <div className="auth-desktop">
             <RansomHeading
