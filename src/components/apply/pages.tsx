@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useContext, useState } from "react";
 import { useId, type ReactNode } from "react";
 import { Art } from "@/components/Art";
-import { EVENT } from "@/data/site";
+import { EVENT, LOGO } from "@/data/site";
 import { FINAL, PRIORITY } from "@/lib/deadlines";
 import {
   AI_EXPERIENCE,
@@ -134,7 +134,7 @@ function Masthead({ page }: { page: number }) {
   return (
     <header className="ap-mast">
       <span className="ap-mast-l">
-        <Image src="/assets/hackai-logo-v2.png" alt="HackAI" width={1774} height={946} sizes="90px" className="ap-logo" />
+        <Image {...LOGO} alt="HackAI" sizes="90px" className="ap-logo" />
         <span className="pixel">ISSUE NO. 2027</span>
       </span>
       <span className="pixel">APPLICATION / 0{page} OF 04</span>
@@ -234,7 +234,7 @@ export function CoverPage({ nav }: { nav: Nav }) {
         <Scene kind="cover" />
         <div className="ap-cover-top">
           <Link href="/" className="ap-cover-logo" aria-label="HackAI home">
-            <Image src="/assets/hackai-logo-v2.png" alt="" width={1774} height={946} sizes="110px" priority />
+            <Image {...LOGO} alt="" sizes="110px" preload />
           </Link>
           <span className="ap-issue pixel">ISSUE NO. 2027 / UT DALLAS</span>
         </div>
@@ -250,7 +250,7 @@ export function CoverPage({ nav }: { nav: Nav }) {
         <div className="ap-cover-copy">
           <div className="ap-cover-box">
             <h2 className="display">Take Down DR. Deadline</h2>
-            <p>Tell us a bit about yourself and your experience to see if you're a good fit to fight Dr. Deadline!</p>
+            <p>Tell us a bit about yourself and your experience to see if you&apos;re a good fit to fight Dr. Deadline!</p>
           </div>
           <p className="ap-cover-due pixel">
             APPLY BY {FINAL.long} · PRIORITY DEADLINE {PRIORITY.short}

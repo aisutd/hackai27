@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { EVENT, FOOTER_LINKS, LINKS } from "@/data/site";
+import { EVENT, FOOTER_LINKS, LINKS, LOGO } from "@/data/site";
 import { FINAL } from "@/lib/deadlines";
 
 // PLACEHOLDER: footer copy was not in the handoff; this is a minimal version.
@@ -9,7 +9,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <div className="footer-brand">
-          <Image src="/assets/hackai-logo-v2.png" alt="HackAI" width={1774} height={946} sizes="180px" />
+          <Image {...LOGO} alt="HackAI" sizes="180px" />
           <p className="footer-meta pixel">
             {EVENT.dates} · {EVENT.where}
           </p>

@@ -1,16 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { EVENT, LINKS, RELEASED, SPONSORS } from "@/data/site";
+import { EVENT, LINKS, LOGO, RELEASED, SPONSORS } from "@/data/site";
 import { FINAL, PRIORITY } from "@/lib/deadlines";
 import { ApplyBurst } from "./ApplyBurst";
 import { Art } from "./Art";
+import { CrowdCard, type CrowdKind } from "./CrowdCard";
 
-// Hero/villain crowd art is not supplied yet; these are placeholder slots.
-const CROWD = [
-  { h: 70, r: -4, label: "HERO ART" },
-  { h: 92, r: 2, label: "HERO ART" },
-  { h: 62, r: -2, label: "VILLAIN ART" },
-  { h: 84, r: 3, label: "HERO ART" },
+// Hero/villain art isn't out yet: heroes are classified, villains are wanted.
+const CROWD: { h: number; r: number; kind: CrowdKind }[] = [
+  { h: 70, r: -4, kind: "hero" },
+  { h: 92, r: 2, kind: "hero" },
+  { h: 78, r: -2, kind: "villain" },
+  { h: 84, r: 3, kind: "hero" },
 ];
 
 export function Hero() {
@@ -69,25 +70,18 @@ export function Hero() {
             </p>
             <h1 className="hero-logo">
               <Image
-                src="/assets/hackai-logo-v2.png"
+                {...LOGO}
                 alt="HACKAI"
-                width={1774}
-                height={946}
-                priority
+                preload
                 sizes="(max-width: 900px) 80vw, 893px"
               />
               <span className="sr-only"> {EVENT.year}</span>
             </h1>
-            <p className="hero-when display">
-              {EVENT.dates} <span>· {EVENT.where}</span>
-            </p>
           </div>
 
           <div className="hero-crowd" aria-hidden>
             {CROWD.map((c, i) => (
-              <div key={i} className="hero-crowd-slot slot" style={{ height: `${c.h}%`, rotate: `${c.r}deg` }}>
-                {c.label}
-              </div>
+              <CrowdCard key={i} kind={c.kind} style={{ height: `${c.h}%`, rotate: `${c.r}deg` }} />
             ))}
           </div>
 

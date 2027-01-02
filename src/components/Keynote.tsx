@@ -8,7 +8,7 @@ export function Keynote() {
   return (
     <section id="keynote" className="sec" data-nexus="06" aria-labelledby="keynote-h">
       <div className="sec-head">
-        <p className="caption caption--purple">Crossing over from another universe…</p>
+        <p className="caption caption--purple">A hero has emerged from on top of the universe…</p>
         <RansomHeading id="keynote-h" lead="the" text="KEYNOTE" />
       </div>
 

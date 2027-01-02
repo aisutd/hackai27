@@ -9,6 +9,9 @@ export const MOTION = true;
 /** Kickoff: doors open 09:00 CST on 27 Feb 2027. */
 export const KICKOFF = "2027-02-27T09:00:00-06:00";
 
+/** HackAI logo, trimmed to its edges. Every page uses this one; keep width/height in step with the file. */
+export const LOGO = { src: "/assets/hackai-logo-v3.png", width: 1680, height: 746 } as const;
+
 /** The weekend itself, shown wherever the date or year appears. */
 export const EVENT = {
   year: "2027",
@@ -191,7 +194,7 @@ export const FAQS: Faq[] = [
   { q: "Surely entry costs a fortune, fool.", a: "It's free. Food, workshops and swag included." },
   {
     q: "You will face me alone!",
-    a: "Teams go up to 4. No team? We'll help you find one at kickoff.",
+    a: "Teams go up to 4. No team? We'll help you find one at check-in.",
   },
   {
     q: "And what will you bring into battle? A stick?",

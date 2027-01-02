@@ -17,7 +17,7 @@ export function Tracks() {
   return (
     <section id="tracks" className="sec" data-nexus="04" aria-labelledby="tracks-h">
       <div className="sec-head">
-        <p className="caption caption--verse">Suddenly… the portals open!</p>
+        <p className="caption caption--verse">Suddenly… the timelines open!</p>
         <RansomHeading id="tracks-h" lead="pick your" text="UNIVERSE" />
         {RELEASED.tracks && (
           <ul className="legend">
@@ -65,7 +65,7 @@ export function Tracks() {
               <span className="soon-stamp pixel">CLASSIFIED</span>
               <h3 className="soon-h display">TRACKS DROP SOON</h3>
               <p className="soon-p">
-                The portals are still being mapped. Tracks and prizes will be announced before the weekend, so apply
+                The timelines are still being mapped. Tracks and prizes will be announced before the weekend, so apply
                 now and you&apos;ll be the first to know.
               </p>
               <ApplyLink href={LINKS.apply} className="btn btn--primary">

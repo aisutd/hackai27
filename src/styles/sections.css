@@ -366,12 +366,13 @@
 .soon-logos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 34px 14px;
   width: 100%;
   max-width: 380px;
   justify-self: center;
 }
 .soon-logos span {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
@@ -379,6 +380,17 @@
   color: rgba(11, 8, 18, 0.45);
   background: #fff;
   border: 3px dashed rgba(11, 8, 18, 0.45);
+}
+.soon-logo-portal {
+  position: absolute;
+  top: -40%;
+  left: -16%;
+  width: 50%;
+  aspect-ratio: 1;
+}
+.soon-logos span:nth-child(even) .soon-logo-portal {
+  left: auto;
+  right: -16%;
 }
 /* Text-only variant, centred (schedule). */
 .soon--plain {
