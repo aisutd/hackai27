@@ -33,12 +33,13 @@ export function Faq() {
               {/* Villain art not supplied yet. */}
               <div className="wanted-photo">
                 <Image
-                  src="/assets/landing/dr-deadline-art.jpeg"
+                  src="/assets/landing/dr-deadline.gif"
                   alt="Dr. Deadline"
                   width={1774}
                   height={946}
                   sizes="(max-width: 768px) 100vw, 320px"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  unoptimized
                 />
               </div>
               <span className="wanted-name display">DR. DEADLINE</span>

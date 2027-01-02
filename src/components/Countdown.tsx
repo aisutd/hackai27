@@ -56,7 +56,7 @@ export function Countdown() {
 
         <div className="cd-kick cpanel">
           <span className="ctag ctag--purple pixel">CHECK-IN</span>
-          <p className="cd-kick-date display">{EVENT.dates}</p>
+          <p className="cd-kick-date display">Saturday, Feb 27, 2027</p>
           <p className="cd-kick-meta pixel">DOORS 09:00 · {EVENT.where}</p>
         </div>
 
